@@ -91,14 +91,15 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
         showPanel(R.id.nav_chats)
 
         findViewById<View>(R.id.row_battery).setOnClickListener { openBattery() }
+        findViewById<View>(R.id.row_theme).setOnClickListener { pickTheme() }
         findViewById<View>(R.id.row_logout).setOnClickListener { confirmLogout() }
 
         Wa.ensure(this)
         Wa.startService(this)
         askNotifications()
 
-        if (Wa.selfJid.isEmpty()) {
-            startActivity(Intent(this, PairActivity::class.java))
+        if (Wa.selfJid.isEmpty() && !intent.getBooleanExtra("skip_pair", false)) {
+            startActivity(Intent(this, PhoneActivity::class.java))
         }
     }
 
@@ -131,6 +132,20 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
             if (itemId == R.id.nav_settings) View.VISIBLE else View.GONE
     }
 
+    private fun pickTheme() {
+        val options = arrayOf(getString(R.string.theme_light), getString(R.string.theme_dark))
+        val current = if (Prefs.theme(this) == "light") 0 else 1
+        AlertDialog.Builder(this)
+            .setTitle(R.string.theme_title)
+            .setSingleChoiceItems(options, current) { dialog, which ->
+                Prefs.setTheme(this, if (which == 0) "light" else "dark")
+                Prefs.apply(this)
+                dialog.dismiss()
+                recreate()
+            }
+            .show()
+    }
+
     private fun refresh() {
         allChats = Wa.db?.chats() ?: emptyList()
         applyFilter()
@@ -140,6 +155,8 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
         profileSub.text = if (digits.isNotEmpty()) "+$digits" else getString(R.string.settings_linked_sub)
         profileAvatar.text = "W"
         number.text = if (digits.isNotEmpty()) "+$digits" else "—"
+        findViewById<TextView>(R.id.theme_value).text =
+            if (Prefs.theme(this) == "light") getString(R.string.theme_light) else getString(R.string.theme_dark)
         state.text = when {
             Wa.lastError.isNotEmpty() -> Wa.lastError
             Wa.connected -> "متصل"
@@ -231,7 +248,7 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
                 Wa.logout {
                     runOnUiThread {
                         refresh()
-                        startActivity(Intent(this, PairActivity::class.java))
+                        startActivity(Intent(this, PhoneActivity::class.java))
                     }
                 }
             }

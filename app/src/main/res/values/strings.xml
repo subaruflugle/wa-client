@@ -60,4 +60,13 @@
     <string name="cancel">إلغاء</string>
     <string name="ok">تمام</string>
     <string name="coming_soon">قريب</string>
+    <string name="phone_title">أدخل رقم هاتفك</string>
+    <string name="phone_sub">هنسجل جهازك ده كجهاز مرتبط على واتساب. رقمك نفسه مش بيتغير.</string>
+    <string name="phone_country">الدولة</string>
+    <string name="phone_hint">رقم الهاتف</string>
+    <string name="phone_next">التالي</string>
+    <string name="phone_note">بعد الرقم هتظهر خطوة الربط: كود من ٨ حروف تكتبه في واتساب، أو كود QR تمسحه.</string>
+    <string name="theme_title">المظهر</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">غامق</string>
 </resources>

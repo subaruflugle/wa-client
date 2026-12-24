@@ -2,7 +2,6 @@ package com.subaruflugle.wchat
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -198,7 +197,7 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
             if (r.start()) {
                 recorder = r
                 recording = true
-                voiceBtn.setColorFilter(Color.parseColor("#0B141A"))
+                voiceBtn.setColorFilter(ContextCompat.getColor(this, R.color.on_accent))
                 toast(getString(R.string.chat_recording))
             } else {
                 toast(getString(R.string.err_generic))

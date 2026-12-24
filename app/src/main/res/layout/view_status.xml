@@ -98,7 +98,7 @@
                         android:background="@drawable/bg_avatar"
                         android:gravity="center"
                         android:text="+"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/avatar_text"
                         android:textSize="22sp" />
 
                     <TextView
@@ -108,7 +108,7 @@
                         android:background="@drawable/bg_badge"
                         android:gravity="center"
                         android:text="+"
-                        android:textColor="#0B141A"
+                        android:textColor="@color/on_accent"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </FrameLayout>

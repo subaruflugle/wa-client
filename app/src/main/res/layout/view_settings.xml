@@ -52,7 +52,7 @@
                 android:layout_height="64dp"
                 android:background="@drawable/bg_avatar"
                 android:gravity="center"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/avatar_text"
                 android:textSize="24sp" />
 
             <LinearLayout
@@ -192,6 +192,43 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/row_theme"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/theme_title"
+                    android:textColor="@color/text"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/theme_value"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@string/theme_title"
+                android:src="@drawable/ic_emoji" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/row_logout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -205,7 +242,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/settings_logout"
-                android:textColor="#F15C6D"
+                android:textColor="@color/danger"
                 android:textSize="16sp" />
 
             <ImageView

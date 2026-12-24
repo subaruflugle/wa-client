@@ -27,6 +27,11 @@ class PairActivity : AppCompatActivity(), Wa.Listener {
         codeHint = findViewById(R.id.pair_code_hint)
         number = findViewById(R.id.pair_number)
 
+        val phone = intent.getStringExtra("phone")
+        if (!phone.isNullOrEmpty()) {
+            number.setText(phone)
+        }
+
         findViewById<View>(R.id.pair_get_code).setOnClickListener {
             val phone = number.text.toString().trim()
             if (phone.length < 7) {
@@ -49,7 +54,14 @@ class PairActivity : AppCompatActivity(), Wa.Listener {
             return
         }
         Wa.startService(this)
-        Wa.pairQR()
+        if (!phone.isNullOrEmpty()) {
+            Wa.pairPhone(phone)
+            codeView.visibility = View.VISIBLE
+            codeView.text = "…"
+            codeHint.visibility = View.VISIBLE
+        } else {
+            Wa.pairQR()
+        }
     }
 
     override fun onStart() {
@@ -90,7 +102,7 @@ class PairActivity : AppCompatActivity(), Wa.Listener {
     }
 
     private fun goMain() {
-        startActivity(Intent(this, MainActivity::class.java))
+        startActivity(Intent(this, MainActivity::class.java).putExtra("skip_pair", true))
         finish()
     }
 }
