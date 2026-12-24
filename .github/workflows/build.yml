@@ -20,17 +20,30 @@ jobs:
         with:
           go-version: 'stable'
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Install NDK
-        run: sdkmanager "ndk;27.0.12077973"
-
       - name: Build wabridge.aar
         run: |
           set -o pipefail
           (
             set -e
-            export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973"
+            SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+            echo "SDK=$SDK"
+            ls "$SDK" || true
+            SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+            if [ ! -x "$SDKM" ]; then
+              SDKM="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+            fi
+            echo "sdkmanager=$SDKM"
+            NDK=""
+            for v in 27.0.12077973 26.3.11579264 26.1.10909125; do
+              echo "trying ndk $v"
+              if yes | "$SDKM" --sdk_root="$SDK" --install "ndk;$v" >/dev/null 2>&1; then
+                if [ -d "$SDK/ndk/$v" ]; then NDK="$SDK/ndk/$v"; break; fi
+              fi
+            done
+            if [ -z "$NDK" ]; then echo "no NDK could be installed"; ls "$SDK/ndk" 2>/dev/null; exit 1; fi
+            echo "NDK=$NDK"
+            export ANDROID_NDK_HOME="$NDK"
+            export ANDROID_NDK_ROOT="$NDK"
             go install golang.org/x/mobile/cmd/gomobile@latest
             export PATH="$PATH:$(go env GOPATH)/bin"
             cd wabridge
@@ -57,7 +70,7 @@ jobs:
           {
             echo "The android/arm bridge build failed. Tail of the log:"
             echo '```'
-            tail -n 120 /tmp/bridge.log 2>/dev/null || echo "no log"
+            tail -n 200 /tmp/bridge.log 2>/dev/null || echo "no log written"
             echo '```'
           } > /tmp/issue.md
           gh issue create --title "bridge build failed (run ${{ github.run_id }})" --body-file /tmp/issue.md || true
@@ -112,7 +125,7 @@ jobs:
           {
             echo "The armeabi-v7a APK build failed. Tail of the log:"
             echo '```'
-            tail -n 160 /tmp/apk.log 2>/dev/null || echo "no log"
+            tail -n 220 /tmp/apk.log 2>/dev/null || echo "no log written"
             echo '```'
           } > /tmp/issue.md
           gh issue create --title "apk build failed (run ${{ github.run_id }})" --body-file /tmp/issue.md || true

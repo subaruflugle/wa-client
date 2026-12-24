@@ -8,8 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.subaruflugle.wchat.wa.Client
-import com.subaruflugle.wchat.wa.Wabridge
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
@@ -29,7 +27,7 @@ object Wa {
     private val main = Handler(Looper.getMainLooper())
 
     @Volatile
-    private var client: Client? = null
+    private var client: Any? = null
 
     @Volatile
     var db: Db? = null
@@ -64,22 +62,30 @@ object Wa {
     }
 
     @Synchronized
-    fun ensure(ctx: Context): Client? {
+    fun ensure(ctx: Context): Any? {
         client?.let { return it }
         val dir = File(ctx.filesDir, "wa")
         if (!dir.exists()) dir.mkdirs()
-        val created = Wabridge.newClient(dir.absolutePath)
-        val err = created.start()
-        if (!err.isNullOrEmpty() && err.startsWith("err:")) {
+        val created = Bridge.newClient(dir.absolutePath)
+        if (created == null) {
+            lastError = "err: bridge unavailable"
+            return null
+        }
+        val err = Bridge.call("Start", "start") as? String ?: ""
+        if (err.startsWith("err:")) {
             lastError = err
             return null
         }
         client = created
         if (db == null) db = Db(ctx)
-        selfJid = created.selfJID() ?: ""
+        selfJid = Bridge.call("SelfJID", "selfJID", "selfJid") as? String ?: ""
         paired = selfJid.isNotEmpty()
         return created
     }
+
+    /** Blocking poll for the next engine event. */
+    fun pollEvent(timeoutMs: Int): String =
+        Bridge.call(Bridge.names("PollEvent", "pollEvent"), timeoutMs) as? String ?: ""
 
     fun startService(ctx: Context) {
         val i = Intent(ctx, WaService::class.java)
@@ -91,16 +97,16 @@ object Wa {
     }
 
     fun pairQR() {
-        io.execute { client?.pairQR() }
+        io.execute { Bridge.call("PairQR", "pairQR") }
     }
 
     fun pairPhone(number: String) {
-        io.execute { client?.pairPhone(number) }
+        io.execute { Bridge.call(Bridge.names("PairPhone", "pairPhone"), number) }
     }
 
     fun sendText(chat: String, text: String, onDone: (String) -> Unit) {
         io.execute {
-            val res = client?.sendText(chat, text) ?: "err: not started"
+            val res = Bridge.call(Bridge.names("SendText", "sendText"), chat, text) as? String ?: "err: not started"
             if (!res.startsWith("err:")) {
                 storeOutgoing(chat, res, "text", text, "")
             }
@@ -110,7 +116,7 @@ object Wa {
 
     fun sendImage(chat: String, path: String, caption: String, onDone: (String) -> Unit) {
         io.execute {
-            val res = client?.sendImage(chat, path, caption) ?: "err: not started"
+            val res = Bridge.call(Bridge.names("SendImage", "sendImage"), chat, path, caption) as? String ?: "err: not started"
             if (!res.startsWith("err:")) {
                 storeOutgoing(chat, res, "image", caption, path)
             }
@@ -120,7 +126,7 @@ object Wa {
 
     fun sendAudio(chat: String, path: String, ptt: Boolean, seconds: Int, onDone: (String) -> Unit) {
         io.execute {
-            val res = client?.sendAudio(chat, path, ptt, seconds) ?: "err: not started"
+            val res = Bridge.call(Bridge.names("SendAudio", "sendAudio"), chat, path, ptt, seconds) as? String ?: "err: not started"
             if (!res.startsWith("err:")) {
                 storeOutgoing(chat, res, if (ptt) "voice" else "audio", "", path)
             }
@@ -129,12 +135,12 @@ object Wa {
     }
 
     fun markRead(chat: String, id: String) {
-        io.execute { client?.markRead(chat, id) }
+        io.execute { Bridge.call(Bridge.names("MarkRead", "markRead"), chat, id) }
     }
 
     fun logout(onDone: (String) -> Unit) {
         io.execute {
-            val res = client?.logout() ?: "err: not started"
+            val res = Bridge.call("Logout", "logout") as? String ?: "err: not started"
             if (!res.startsWith("err:")) {
                 paired = false
                 connected = false
@@ -190,7 +196,7 @@ object Wa {
                 paired = true
                 val s = ev.optString("self")
                 if (s.isNotEmpty()) selfJid = s
-                if (selfJid.isEmpty()) selfJid = client?.selfJID() ?: ""
+                if (selfJid.isEmpty()) selfJid = Bridge.call("SelfJID", "selfJID", "selfJid") as? String ?: ""
             }
             "logged_out" -> {
                 paired = false

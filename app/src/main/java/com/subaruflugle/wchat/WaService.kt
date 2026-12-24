@@ -33,10 +33,10 @@ class WaService : Service() {
     }
 
     private fun loop() {
-        val c = Wa.ensure(this) ?: return
+        Wa.ensure(this) ?: return
         while (running) {
             val raw = try {
-                c.pollEvent(20000)
+                Wa.pollEvent(20000)
             } catch (t: Throwable) {
                 ""
             }
