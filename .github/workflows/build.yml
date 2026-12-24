@@ -51,6 +51,7 @@ jobs:
             export ANDROID_NDK_ROOT="$NDK"
             go install golang.org/x/mobile/cmd/gomobile@latest
             export PATH="$PATH:$(go env GOPATH)/bin"
+            mkdir -p app/libs
             cd wabridge
             go get go.mau.fi/whatsmeow@latest
             go get github.com/mattn/go-sqlite3@latest
