@@ -97,11 +97,15 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
         findViewById<View>(R.id.row_profile).setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java).putExtra("self", true))
         }
+        findViewById<View>(R.id.row_backup).setOnClickListener {
+            startActivity(Intent(this, BackupActivity::class.java))
+        }
         findViewById<View>(R.id.row_open_wa).setOnClickListener { openOfficialWhatsApp() }
         findViewById<View>(R.id.row_logout).setOnClickListener { confirmLogout() }
 
         Wa.ensure(this)
         Wa.startService(this)
+        maybeAutoBackup()
         askNotifications()
 
         if (Wa.selfJid.isEmpty() && !intent.getBooleanExtra("skip_pair", false)) {
@@ -250,6 +254,19 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
             }
         }
         Toast.makeText(this, R.string.settings_open_wa_missing, Toast.LENGTH_LONG).show()
+    }
+
+    /** One encrypted upload a day, so a lost phone does not mean a lost history. */
+    private fun maybeAutoBackup() {
+        if (!Backup.configured()) return
+        val last = Backup.lastUpload(this)
+        if (System.currentTimeMillis() - last < 20L * 60L * 60L * 1000L) return
+        Thread {
+            try {
+                Backup.upload(this, Wa.db)
+            } catch (t: Throwable) {
+            }
+        }.start()
     }
 
     private fun openBattery() {

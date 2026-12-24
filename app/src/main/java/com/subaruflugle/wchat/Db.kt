@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import java.io.File
 
 data class ChatRow(
     val jid: String,
@@ -29,6 +30,8 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat
 
     @Volatile
     var lastError: String = ""
+
+    private val dbPath: String = context.getDatabasePath("wchat.db").absolutePath
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -240,6 +243,25 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat
         }
         c.close()
         return out
+    }
+
+    /** The whole database file, for the encrypted backup. */
+    @Synchronized
+    fun snapshotBytes(): ByteArray {
+        writableDatabase
+        val f = File(dbPath)
+        return f.readBytes()
+    }
+
+    /** Replaces the database with a restored copy; it reopens on next use. */
+    @Synchronized
+    fun restoreBytes(bytes: ByteArray) {
+        close()
+        val f = File(dbPath)
+        File(dbPath + "-journal").delete()
+        File(dbPath + "-wal").delete()
+        File(dbPath + "-shm").delete()
+        f.writeBytes(bytes)
     }
 
     @Synchronized
