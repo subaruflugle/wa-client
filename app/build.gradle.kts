@@ -18,14 +18,21 @@ android {
         }
     }
 
+    // No secrets in the source: the passwords come from a Gradle property or the
+    // environment. The workflow passes them in one place, so moving them to repo
+    // secrets is a one-line change there.
+    val storePass = (project.findProperty("WCHAT_STORE_PASSWORD") as String?)
+        ?: System.getenv("WCHAT_STORE_PASSWORD")
+    val keyPass = (project.findProperty("WCHAT_KEY_PASSWORD") as String?)
+        ?: System.getenv("WCHAT_KEY_PASSWORD")
+        ?: storePass
+
     signingConfigs {
         create("release") {
             storeFile = rootProject.file("keystore/wchat.jks")
-            storePassword = (project.findProperty("WCHAT_STORE_PASSWORD") as String?)
-                ?: System.getenv("WCHAT_STORE_PASSWORD") ?: "wchat-release"
+            storePassword = storePass
             keyAlias = "wchat"
-            keyPassword = (project.findProperty("WCHAT_KEY_PASSWORD") as String?)
-                ?: System.getenv("WCHAT_KEY_PASSWORD") ?: "wchat-release"
+            keyPassword = keyPass
         }
     }
 

@@ -27,20 +27,25 @@ jobs:
             set -e
             SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
             echo "SDK=$SDK"
-            ls "$SDK" || true
             SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
             if [ ! -x "$SDKM" ]; then
               SDKM="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
             fi
             echo "sdkmanager=$SDKM"
             NDK=""
-            for v in 27.0.12077973 26.3.11579264 26.1.10909125; do
-              echo "trying ndk $v"
-              if yes | "$SDKM" --sdk_root="$SDK" --install "ndk;$v" >/dev/null 2>&1; then
-                if [ -d "$SDK/ndk/$v" ]; then NDK="$SDK/ndk/$v"; break; fi
-              fi
+            # 1. use an NDK the runner image already ships
+            for v in 27.0.12077973 27.3.13750724 26.3.11579264 26.1.10909125; do
+              if [ -d "$SDK/ndk/$v" ]; then NDK="$SDK/ndk/$v"; break; fi
             done
-            if [ -z "$NDK" ]; then echo "no NDK could be installed"; ls "$SDK/ndk" 2>/dev/null; exit 1; fi
+            # 2. otherwise install one, and accept it by checking the directory
+            #    (the exit status of a "yes | sdkmanager" pipeline is yes's, not sdkmanager's)
+            if [ -z "$NDK" ]; then
+              for v in 27.0.12077973 26.3.11579264; do
+                ( yes | "$SDKM" --sdk_root="$SDK" --install "ndk;$v" >/dev/null 2>&1 ) || true
+                if [ -d "$SDK/ndk/$v" ]; then NDK="$SDK/ndk/$v"; break; fi
+              done
+            fi
+            if [ -z "$NDK" ]; then echo "no NDK available"; ls "$SDK/ndk" 2>/dev/null; exit 1; fi
             echo "NDK=$NDK"
             export ANDROID_NDK_HOME="$NDK"
             export ANDROID_NDK_ROOT="$NDK"
@@ -97,6 +102,9 @@ jobs:
           gradle-version: '8.7'
 
       - name: Assemble
+        env:
+          WCHAT_STORE_PASSWORD: ${{ secrets.WCHAT_STORE_PASSWORD || 'wchat-release' }}
+          WCHAT_KEY_PASSWORD: ${{ secrets.WCHAT_KEY_PASSWORD || 'wchat-release' }}
         run: |
           set -o pipefail
           ( WCHAT_VERSION_CODE=${{ github.run_number }} gradle :app:assembleRelease --no-daemon ) 2>&1 | tee /tmp/apk.log
