@@ -3,6 +3,7 @@ package com.subaruflugle.wchat
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import java.text.SimpleDateFormat
@@ -30,11 +31,20 @@ class ChatListAdapter(private val onClick: (ChatRow) -> Unit) :
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val c = items[position]
-        val title = if (c.name.isNotEmpty()) c.name else c.jid.substringBefore("@")
+        val title = if (c.name.isNotEmpty()) c.name else "+" + c.jid.substringBefore("@").substringBefore(":")
         holder.name.text = title
         holder.last.text = c.lastText
         holder.time.text = label(c.lastTs)
         holder.avatar.text = title.take(1).uppercase(Locale.getDefault())
+        if (c.unread > 0) {
+            holder.badge.visibility = View.VISIBLE
+            holder.badge.text = if (c.unread > 99) "99+" else c.unread.toString()
+            holder.time.setTextColor(0xFF21C063.toInt())
+        } else {
+            holder.badge.visibility = View.GONE
+            holder.time.setTextColor(0xFF8696A0.toInt())
+        }
+        holder.pin.visibility = View.GONE
         holder.itemView.setOnClickListener { onClick(c) }
     }
 
@@ -47,7 +57,7 @@ class ChatListAdapter(private val onClick: (ChatRow) -> Unit) :
         ) {
             SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ts))
         } else {
-            SimpleDateFormat("dd/MM", Locale.getDefault()).format(Date(ts))
+            SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(ts))
         }
     }
 
@@ -56,5 +66,7 @@ class ChatListAdapter(private val onClick: (ChatRow) -> Unit) :
         val name: TextView = v.findViewById(R.id.row_name)
         val last: TextView = v.findViewById(R.id.row_last)
         val time: TextView = v.findViewById(R.id.row_time)
+        val pin: ImageView = v.findViewById(R.id.row_pin)
+        val badge: TextView = v.findViewById(R.id.row_badge)
     }
 }

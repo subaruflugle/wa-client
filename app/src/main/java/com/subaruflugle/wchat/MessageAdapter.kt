@@ -37,13 +37,17 @@ class MessageAdapter : RecyclerView.Adapter<MessageAdapter.VH>() {
         val m = items[position]
         val lp = holder.bubble.layoutParams as LinearLayout.LayoutParams
         lp.gravity = if (m.fromMe) Gravity.START else Gravity.END
-        holder.bubble.setBackgroundResource(if (m.fromMe) R.drawable.bubble_out else R.drawable.bubble_in)
         holder.bubble.layoutParams = lp
+        holder.bubble.setBackgroundResource(
+            if (m.fromMe) R.drawable.bg_bubble_out else R.drawable.bg_bubble_in
+        )
 
         holder.time.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(m.ts))
+        holder.tick.visibility = if (m.fromMe) View.VISIBLE else View.GONE
 
         val media = File(m.mediaPath)
-        val hasImage = (m.kind == "image" || m.kind == "sticker") && m.mediaPath.isNotEmpty() && media.exists()
+        val hasImage = (m.kind == "image" || m.kind == "sticker") &&
+            m.mediaPath.isNotEmpty() && media.exists()
         if (hasImage) {
             holder.image.visibility = View.VISIBLE
             val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
@@ -54,26 +58,41 @@ class MessageAdapter : RecyclerView.Adapter<MessageAdapter.VH>() {
         }
 
         val isAudio = m.kind == "voice" || m.kind == "audio"
-        when {
-            hasImage && m.text.isEmpty() -> {
-                holder.text.visibility = View.GONE
+        if (isAudio) {
+            holder.voiceRow.visibility = View.VISIBLE
+            holder.text.visibility = View.GONE
+            holder.voiceTime.text = if (media.exists()) durationLabel(media) else "0:00"
+            holder.voiceRow.setOnClickListener {
+                if (m.mediaPath.isNotEmpty() && media.exists()) play(media)
             }
-            isAudio -> {
-                holder.text.visibility = View.VISIBLE
-                holder.text.text = "▶ رسالة صوتية"
-                holder.text.setOnClickListener {
-                    if (m.mediaPath.isNotEmpty() && media.exists()) play(media)
+        } else {
+            holder.voiceRow.visibility = View.GONE
+            when {
+                hasImage && m.text.isEmpty() -> holder.text.visibility = View.GONE
+                m.kind == "video" -> {
+                    holder.text.visibility = View.VISIBLE
+                    holder.text.text = "🎬 فيديو"
+                }
+                else -> {
+                    holder.text.visibility = View.VISIBLE
+                    holder.text.text = m.text
                 }
             }
-            m.kind == "video" -> {
-                holder.text.visibility = View.VISIBLE
-                holder.text.text = "🎬 فيديو"
-            }
-            else -> {
-                holder.text.visibility = View.VISIBLE
-                holder.text.text = m.text
-            }
         }
+    }
+
+    private fun durationLabel(f: File): String {
+        val seconds = try {
+            val p = MediaPlayer()
+            p.setDataSource(f.absolutePath)
+            p.prepare()
+            val d = p.duration / 1000
+            p.release()
+            d
+        } catch (t: Throwable) {
+            0
+        }
+        return String.format(Locale.getDefault(), "%d:%02d", seconds / 60, seconds % 60)
     }
 
     private fun play(f: File) {
@@ -92,7 +111,10 @@ class MessageAdapter : RecyclerView.Adapter<MessageAdapter.VH>() {
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val bubble: LinearLayout = v.findViewById(R.id.bubble)
         val image: ImageView = v.findViewById(R.id.msg_image)
+        val voiceRow: LinearLayout = v.findViewById(R.id.msg_voice_row)
+        val voiceTime: TextView = v.findViewById(R.id.msg_voice_time)
         val text: TextView = v.findViewById(R.id.msg_text)
         val time: TextView = v.findViewById(R.id.msg_time)
+        val tick: ImageView = v.findViewById(R.id.msg_tick)
     }
 }

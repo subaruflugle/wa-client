@@ -10,31 +10,62 @@
         android:layout_height="wrap_content"
         android:layoutDirection="rtl"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="16dp">
+
+            <ImageButton
+                android:id="@+id/pair_back"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cancel"
+                android:src="@drawable/ic_back_rtl" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:paddingEnd="8dp"
+                android:text="@string/pair_title"
+                android:textColor="@color/text"
+                android:textSize="20sp" />
+        </LinearLayout>
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/pair_title"
+            android:paddingStart="24dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="24dp"
+            android:text="@string/pair_head"
             android:textColor="@color/text"
-            android:textSize="28sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:paddingStart="24dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="24dp"
             android:text="@string/pair_sub"
             android:textColor="@color/muted"
             android:textSize="14sp" />
 
         <ImageView
             android:id="@+id/pair_qr"
-            android:layout_width="240dp"
-            android:layout_height="240dp"
+            android:layout_width="220dp"
+            android:layout_height="220dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="20dp"
             android:background="#FFFFFF"
             android:contentDescription="@string/pair_qr"
             android:padding="10dp" />
@@ -43,30 +74,58 @@
             android:id="@+id/pair_waiting"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:gravity="center"
             android:text="@string/pair_waiting"
             android:textColor="@color/muted"
             android:textSize="13sp" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp">
+
+            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="@color/divider" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/pair_or"
+                android:textColor="@color/muted"
+                android:textSize="13sp" />
+
+            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="@color/divider" />
+        </LinearLayout>
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
+            android:paddingStart="24dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="24dp"
             android:text="@string/pair_phone"
             android:textColor="@color/text"
-            android:textSize="18sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <EditText
             android:id="@+id/pair_number"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="24dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_input"
+            android:layout_marginEnd="24dp"
+            android:background="@drawable/bg_search"
             android:hint="@string/pair_phone_hint"
             android:inputType="phone"
-            android:padding="16dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
             android:textColor="@color/text"
             android:textColorHint="@color/muted"
             android:textDirection="ltr" />
@@ -74,13 +133,16 @@
         <Button
             android:id="@+id/pair_get_code"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
-            android:background="@drawable/bg_pill"
+            android:layout_marginEnd="24dp"
+            android:background="@drawable/bg_send_circle"
             android:text="@string/pair_get_code"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp" />
+            android:textColor="#0B141A"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/pair_code"
@@ -100,6 +162,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
             android:text="@string/pair_code_hint"
             android:textColor="@color/muted"
             android:textSize="12sp"

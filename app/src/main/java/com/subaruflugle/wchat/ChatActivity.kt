@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.widget.EditText
 import android.widget.ImageButton
@@ -17,6 +19,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.json.JSONObject
 import java.io.File
+import java.util.Locale
 
 class ChatActivity : AppCompatActivity(), Wa.Listener {
 
@@ -25,6 +28,8 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
     private lateinit var list: RecyclerView
     private lateinit var input: EditText
     private lateinit var voiceBtn: ImageButton
+    private lateinit var sendBtn: ImageButton
+    private lateinit var stateView: TextView
 
     private var recorder: VoiceRec? = null
     private var recording = false
@@ -54,18 +59,30 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
             return
         }
 
-        findViewById<TextView>(R.id.chat_name).text = title
+        val nameView = findViewById<TextView>(R.id.chat_name)
+        nameView.text = title
+        findViewById<TextView>(R.id.chat_avatar).text =
+            title.take(1).uppercase(Locale.getDefault())
+        stateView = findViewById(R.id.chat_state)
+
         list = findViewById(R.id.msg_list)
         input = findViewById(R.id.msg_input)
         voiceBtn = findViewById(R.id.btn_voice)
+        sendBtn = findViewById(R.id.btn_send)
 
         adapter = MessageAdapter()
         list.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
         list.adapter = adapter
 
         findViewById<View>(R.id.chat_back).setOnClickListener { finish() }
-        findViewById<View>(R.id.btn_send).setOnClickListener { sendText() }
+        sendBtn.setOnClickListener { sendText() }
         findViewById<View>(R.id.btn_image).setOnClickListener { pickImage.launch("image/*") }
+        findViewById<View>(R.id.btn_camera).setOnClickListener { toast(getString(R.string.coming_soon)) }
+        findViewById<View>(R.id.btn_emoji).setOnClickListener { toast(getString(R.string.coming_soon)) }
+        findViewById<View>(R.id.btn_call).setOnClickListener { toast(getString(R.string.coming_soon)) }
+        findViewById<View>(R.id.btn_video).setOnClickListener { toast(getString(R.string.coming_soon)) }
+        findViewById<View>(R.id.btn_chat_menu).setOnClickListener { toast(getString(R.string.coming_soon)) }
+
         voiceBtn.setOnClickListener {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED
@@ -75,6 +92,16 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
                 micPermission.launch(Manifest.permission.RECORD_AUDIO)
             }
         }
+
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val hasText = !s.isNullOrBlank()
+                sendBtn.visibility = if (hasText) View.VISIBLE else View.GONE
+                voiceBtn.visibility = if (hasText) View.GONE else View.VISIBLE
+            }
+        })
 
         Wa.ensure(this)
         load()
@@ -86,6 +113,7 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
         Wa.addListener(this)
         load()
         markLastRead()
+        stateView.text = if (Wa.connected) "متصل" else "غير متصل"
     }
 
     override fun onPause() {
@@ -170,7 +198,7 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
             if (r.start()) {
                 recorder = r
                 recording = true
-                voiceBtn.setColorFilter(Color.parseColor("#FF1E42"))
+                voiceBtn.setColorFilter(Color.parseColor("#0B141A"))
                 toast(getString(R.string.chat_recording))
             } else {
                 toast(getString(R.string.err_generic))

@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0B0B0D</color>
-    <color name="surface">#151518</color>
-    <color name="surface2">#1D1D22</color>
-    <color name="accent">#FF1E42</color>
-    <color name="accent_dim">#7A0F20</color>
-    <color name="text">#F3F3F6</color>
-    <color name="muted">#8C8C96</color>
-    <color name="bubble_in">#1E1E24</color>
-    <color name="bubble_out">#3A0E18</color>
-    <color name="divider">#26262C</color>
+    <color name="bg">#0B141A</color>
+    <color name="surface">#111B21</color>
+    <color name="surface2">#202C33</color>
+    <color name="accent">#21C063</color>
+    <color name="accent_dark">#00A884</color>
+    <color name="accent_dim">#1F3B32</color>
+    <color name="text">#E9EDEF</color>
+    <color name="muted">#8696A0</color>
+    <color name="bubble_in">#202C33</color>
+    <color name="bubble_out">#005C4B</color>
+    <color name="divider">#222D34</color>
+    <color name="tick">#53BDEB</color>
     <color name="icon_bg">#FFFFFF</color>
+    <color name="avatar">#6A7175</color>
 </resources>

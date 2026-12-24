@@ -14,9 +14,7 @@
         android:layout_weight="1">
 
         <include android:id="@+id/panel_chats" layout="@layout/view_chats" />
-
         <include android:id="@+id/panel_status" layout="@layout/view_status" />
-
         <include android:id="@+id/panel_settings" layout="@layout/view_settings" />
     </FrameLayout>
 
@@ -25,8 +23,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/surface"
-        app:itemIconTint="@color/accent"
-        app:itemTextColor="@color/text"
+        app:itemIconTint="@color/nav_item"
+        app:itemTextColor="@color/nav_item"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom" />
 </LinearLayout>

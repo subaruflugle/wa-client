@@ -22,6 +22,7 @@ class PairActivity : AppCompatActivity(), Wa.Listener {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pair)
 
+        findViewById<View>(R.id.pair_back).setOnClickListener { finish() }
         qrView = findViewById(R.id.pair_qr)
         codeView = findViewById(R.id.pair_code)
         codeHint = findViewById(R.id.pair_code_hint)

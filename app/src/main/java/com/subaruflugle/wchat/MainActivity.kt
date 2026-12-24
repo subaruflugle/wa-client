@@ -7,8 +7,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
+import android.widget.EditText
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -22,9 +26,15 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
     private lateinit var adapter: ChatListAdapter
     private lateinit var list: RecyclerView
     private lateinit var empty: TextView
-    private lateinit var sub: TextView
-    private lateinit var number: TextView
+    private lateinit var search: EditText
+    private lateinit var profileName: TextView
+    private lateinit var profileSub: TextView
+    private lateinit var profileAvatar: TextView
     private lateinit var state: TextView
+    private lateinit var number: TextView
+
+    private var allChats: List<ChatRow> = emptyList()
+    private var query: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,9 +42,12 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
 
         list = findViewById(R.id.chats_list)
         empty = findViewById(R.id.chats_empty)
-        sub = findViewById(R.id.chats_sub)
-        number = findViewById(R.id.settings_number)
+        search = findViewById(R.id.search)
+        profileName = findViewById(R.id.profile_name)
+        profileSub = findViewById(R.id.profile_sub)
+        profileAvatar = findViewById(R.id.profile_avatar)
         state = findViewById(R.id.settings_state)
+        number = findViewById(R.id.settings_number)
 
         adapter = ChatListAdapter { chat ->
             val title = if (chat.name.isNotEmpty()) chat.name else chat.jid.substringBefore("@")
@@ -46,6 +59,30 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
         }
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
+
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                query = s?.toString()?.trim()?.lowercase() ?: ""
+                applyFilter()
+            }
+        })
+
+        findViewById<View>(R.id.btn_menu).setOnClickListener {
+            findViewById<BottomNavigationView>(R.id.bottom).selectedItemId = R.id.nav_settings
+            showPanel(R.id.nav_settings)
+        }
+        findViewById<View>(R.id.btn_camera).setOnClickListener {
+            Toast.makeText(this, R.string.coming_soon, Toast.LENGTH_SHORT).show()
+        }
+        findViewById<View>(R.id.row_archived).setOnClickListener {
+            Toast.makeText(this, R.string.empty_chats, Toast.LENGTH_SHORT).show()
+        }
+        findViewById<View>(R.id.fab_chat).setOnClickListener { newChatDialog() }
+        findViewById<View>(R.id.status_add_row).setOnClickListener {
+            Toast.makeText(this, R.string.coming_soon, Toast.LENGTH_SHORT).show()
+        }
 
         findViewById<BottomNavigationView>(R.id.bottom).setOnItemSelectedListener { item ->
             showPanel(item.itemId)
@@ -95,29 +132,65 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
     }
 
     private fun refresh() {
-        val rows = Wa.db?.chats() ?: emptyList()
-        adapter.submit(rows)
-        empty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
-        list.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
+        allChats = Wa.db?.chats() ?: emptyList()
+        applyFilter()
 
-        sub.text = when {
-            Wa.selfJid.isEmpty() -> getString(R.string.empty_chats_hint)
-            Wa.connected -> "متصل"
-            else -> "بيتصل…"
-        }
-
-        number.text = if (Wa.selfJid.isNotEmpty()) {
-            "+" + Wa.selfJid.substringBefore("@").substringBefore(":")
-        } else {
-            "—"
-        }
-
+        val digits = Wa.selfJid.substringBefore("@").substringBefore(":")
+        profileName.text = "We Chat"
+        profileSub.text = if (digits.isNotEmpty()) "+$digits" else getString(R.string.settings_linked_sub)
+        profileAvatar.text = "W"
+        number.text = if (digits.isNotEmpty()) "+$digits" else "—"
         state.text = when {
             Wa.lastError.isNotEmpty() -> Wa.lastError
             Wa.connected -> "متصل"
             Wa.selfJid.isNotEmpty() -> "غير متصل"
             else -> "مش مربوط"
         }
+    }
+
+    private fun applyFilter() {
+        val rows = if (query.isEmpty()) {
+            allChats
+        } else {
+            allChats.filter {
+                it.name.lowercase().contains(query) ||
+                    it.lastText.lowercase().contains(query) ||
+                    it.jid.contains(query)
+            }
+        }
+        adapter.submit(rows)
+        empty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
+        list.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
+        empty.text = if (query.isEmpty()) {
+            getString(R.string.empty_chats)
+        } else {
+            getString(R.string.search_hint) + " " + query
+        }
+    }
+
+    private fun newChatDialog() {
+        val input = EditText(this)
+        input.hint = getString(R.string.chat_new_hint)
+        input.inputType = android.text.InputType.TYPE_CLASS_PHONE
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        input.setPadding(pad, pad, pad, pad)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.chat_new)
+            .setView(input)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.chat_new_go) { _, _ ->
+                val digits = input.text.toString().filter { it.isDigit() }
+                if (digits.length < 7) {
+                    Toast.makeText(this, R.string.chat_new_hint, Toast.LENGTH_SHORT).show()
+                } else {
+                    startActivity(
+                        Intent(this, ChatActivity::class.java)
+                            .putExtra("jid", "$digits@s.whatsapp.net")
+                            .putExtra("name", "+$digits")
+                    )
+                }
+            }
+            .show()
     }
 
     private fun askNotifications() {
