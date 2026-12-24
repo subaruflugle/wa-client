@@ -79,7 +79,9 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
         findViewById<View>(R.id.row_archived).setOnClickListener {
             Toast.makeText(this, R.string.empty_chats, Toast.LENGTH_SHORT).show()
         }
-        findViewById<View>(R.id.fab_chat).setOnClickListener { newChatDialog() }
+        findViewById<View>(R.id.fab_chat).setOnClickListener {
+            startActivity(Intent(this, NewChatActivity::class.java))
+        }
         findViewById<View>(R.id.status_add_row).setOnClickListener {
             Toast.makeText(this, R.string.coming_soon, Toast.LENGTH_SHORT).show()
         }
@@ -92,6 +94,9 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
 
         findViewById<View>(R.id.row_battery).setOnClickListener { openBattery() }
         findViewById<View>(R.id.row_theme).setOnClickListener { pickTheme() }
+        findViewById<View>(R.id.row_profile).setOnClickListener {
+            startActivity(Intent(this, ProfileActivity::class.java).putExtra("self", true))
+        }
         findViewById<View>(R.id.row_logout).setOnClickListener { confirmLogout() }
 
         Wa.ensure(this)
@@ -154,6 +159,7 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
         profileName.text = "We Chat"
         profileSub.text = if (digits.isNotEmpty()) "+$digits" else getString(R.string.settings_linked_sub)
         profileAvatar.text = "W"
+        Avatars.load(Wa.selfJid, "W", findViewById(R.id.profile_avatar_img), profileAvatar)
         number.text = if (digits.isNotEmpty()) "+$digits" else "—"
         findViewById<TextView>(R.id.theme_value).text =
             if (Prefs.theme(this) == "light") getString(R.string.theme_light) else getString(R.string.theme_dark)

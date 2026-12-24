@@ -69,4 +69,12 @@
     <string name="theme_title">المظهر</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">غامق</string>
+    <string name="profile_title">الملف الشخصي</string>
+    <string name="profile_about">نبذة</string>
+    <string name="profile_open">فتح المحادثة</string>
+    <string name="new_chat_title">جهة اتصال جديدة</string>
+    <string name="new_chat_number">جهة اتصال جديدة برقم</string>
+    <string name="new_chat_contacts">جهات الاتصال في واتساب</string>
+    <string name="new_chat_empty">مفيش جهات اتصال متزامنة لسه. جرّب رقم.</string>
+    <string name="media_title">وسائط وروابط</string>
 </resources>

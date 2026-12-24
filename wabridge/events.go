@@ -21,6 +21,25 @@ func (c *Client) handleEvent(evt interface{}) {
 		c.emit(map[string]interface{}{"type": "logged_out", "reason": int(v.Reason)})
 	case *events.HistorySync:
 		c.handleHistory(v)
+	case *events.Presence:
+		c.emit(map[string]interface{}{
+			"type":      "presence",
+			"jid":       v.From.String(),
+			"online":    !v.Unavailable,
+			"last_seen": v.LastSeen.UnixMilli(),
+		})
+	case *events.Receipt:
+		ids := make([]string, 0, len(v.MessageIDs))
+		for _, id := range v.MessageIDs {
+			ids = append(ids, string(id))
+		}
+		c.emit(map[string]interface{}{
+			"type":    "receipt",
+			"chat":    v.Chat.String(),
+			"ids":     ids,
+			"receipt": string(v.Type),
+			"ts":      v.Timestamp.UnixMilli(),
+		})
 	case *events.Message:
 		c.handleMessage(v)
 	}

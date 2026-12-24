@@ -18,6 +18,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.json.JSONObject
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 class ChatActivity : AppCompatActivity(), Wa.Listener {
@@ -29,6 +31,7 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
     private lateinit var voiceBtn: ImageButton
     private lateinit var sendBtn: ImageButton
     private lateinit var stateView: TextView
+    private lateinit var nameView: TextView
 
     private var recorder: VoiceRec? = null
     private var recording = false
@@ -59,6 +62,7 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
         }
 
         val nameView = findViewById<TextView>(R.id.chat_name)
+        this.nameView = nameView
         nameView.text = title
         findViewById<TextView>(R.id.chat_avatar).text =
             title.take(1).uppercase(Locale.getDefault())
@@ -113,6 +117,14 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
         load()
         markLastRead()
         stateView.text = if (Wa.connected) "متصل" else "غير متصل"
+        Wa.subscribePresence(jid)
+        Wa.contactName(jid) { name ->
+            if (name.isNotEmpty()) {
+                nameView.text = name
+                findViewById<TextView>(R.id.chat_avatar).text =
+                    name.take(1).uppercase(Locale.getDefault())
+            }
+        }
     }
 
     override fun onPause() {
@@ -127,6 +139,20 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
     }
 
     override fun onWaEvent(ev: JSONObject) {
+        if (ev.optString("type") == "presence") {
+            if (ev.optString("jid") != jid) return
+            val online = ev.optBoolean("online")
+            val last = ev.optLong("last_seen")
+            runOnUiThread {
+                stateView.text = when {
+                    online -> "متصل الآن"
+                    last > 0 -> "آخر ظهور " +
+                        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(last))
+                    else -> "آخر ظهور غير متاح"
+                }
+            }
+            return
+        }
         if (ev.optString("chat") != jid) return
         runOnUiThread {
             load()

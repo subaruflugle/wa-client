@@ -39,6 +39,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/row_profile"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -54,6 +55,16 @@
                 android:gravity="center"
                 android:textColor="@color/avatar_text"
                 android:textSize="24sp" />
+
+            <ImageView
+                android:id="@+id/profile_avatar_img"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_avatar"
+                android:clipToOutline="true"
+                android:contentDescription="@string/profile_title"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:layout_width="0dp"

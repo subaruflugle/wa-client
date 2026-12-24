@@ -12,9 +12,9 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_bubble_in"
         android:orientation="vertical"
-        android:paddingStart="8dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="8dp"
+        android:paddingStart="6dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="6dp"
         android:paddingBottom="4dp">
 
         <TextView
@@ -26,13 +26,36 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
-        <ImageView
-            android:id="@+id/msg_image"
-            android:layout_width="220dp"
-            android:layout_height="220dp"
-            android:adjustViewBounds="true"
-            android:scaleType="centerCrop"
-            android:visibility="gone" />
+        <FrameLayout
+            android:id="@+id/msg_image_box"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/msg_image"
+                android:layout_width="220dp"
+                android:layout_height="220dp"
+                android:adjustViewBounds="true"
+                android:background="@drawable/bg_image_round"
+                android:clipToOutline="true"
+                android:contentDescription="@string/chat_photo"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:id="@+id/msg_image_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="6dp"
+                android:background="@drawable/bg_time_overlay"
+                android:paddingStart="6dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="2dp"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp" />
+        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/msg_voice_row"
@@ -76,6 +99,7 @@
             android:textSize="16sp" />
 
         <LinearLayout
+            android:id="@+id/msg_footer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"

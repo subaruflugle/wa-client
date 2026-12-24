@@ -35,7 +35,7 @@ class ChatListAdapter(private val onClick: (ChatRow) -> Unit) :
         holder.name.text = title
         holder.last.text = c.lastText
         holder.time.text = label(c.lastTs)
-        holder.avatar.text = title.take(1).uppercase(Locale.getDefault())
+        Avatars.load(c.jid, title, holder.avatarImg, holder.avatar)
         if (c.unread > 0) {
             holder.badge.visibility = View.VISIBLE
             holder.badge.text = if (c.unread > 99) "99+" else c.unread.toString()
@@ -63,6 +63,7 @@ class ChatListAdapter(private val onClick: (ChatRow) -> Unit) :
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val avatar: TextView = v.findViewById(R.id.row_avatar)
+        val avatarImg: ImageView = v.findViewById(R.id.row_avatar_img)
         val name: TextView = v.findViewById(R.id.row_name)
         val last: TextView = v.findViewById(R.id.row_last)
         val time: TextView = v.findViewById(R.id.row_time)

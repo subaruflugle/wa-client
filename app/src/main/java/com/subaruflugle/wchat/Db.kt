@@ -21,7 +21,8 @@ data class MsgRow(
     val ts: Long,
     val kind: String,
     val text: String,
-    val mediaPath: String
+    val mediaPath: String,
+    val status: String = ""
 )
 
 class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat.db", null, 1) {
@@ -80,6 +81,7 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat
         cv.put("kind", m.kind)
         cv.put("text", m.text)
         cv.put("media_path", m.mediaPath)
+        cv.put("status", m.status)
         writableDatabase.insertWithOnConflict("messages", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
@@ -109,7 +111,7 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat
     fun messages(chat: String, limit: Int = 400): List<MsgRow> {
         val out = ArrayList<MsgRow>()
         val c = readableDatabase.rawQuery(
-            "SELECT id, chat, sender, from_me, ts, kind, text, media_path FROM messages " +
+            "SELECT id, chat, sender, from_me, ts, kind, text, media_path, status FROM messages " +
                 "WHERE chat=? ORDER BY ts ASC LIMIT ?",
             arrayOf(chat, limit.toString())
         )
@@ -123,12 +125,53 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat
                     ts = c.getLong(4),
                     kind = c.getString(5),
                     text = c.getString(6),
-                    mediaPath = c.getString(7)
+                    mediaPath = c.getString(7),
+                    status = c.getString(8)
                 )
             )
         }
         c.close()
         return out
+    }
+
+    @Synchronized
+    fun mediaFor(chat: String, limit: Int = 24): List<MsgRow> {
+        val out = ArrayList<MsgRow>()
+        val c = readableDatabase.rawQuery(
+            "SELECT id, chat, sender, from_me, ts, kind, text, media_path, status FROM messages " +
+                "WHERE chat=? AND media_path!='' AND (kind='image' OR kind='video' OR kind='sticker') " +
+                "ORDER BY ts DESC LIMIT ?",
+            arrayOf(chat, limit.toString())
+        )
+        while (c.moveToNext()) {
+            out.add(
+                MsgRow(
+                    id = c.getString(0),
+                    chat = c.getString(1),
+                    sender = c.getString(2),
+                    fromMe = c.getInt(3) == 1,
+                    ts = c.getLong(4),
+                    kind = c.getString(5),
+                    text = c.getString(6),
+                    mediaPath = c.getString(7),
+                    status = c.getString(8)
+                )
+            )
+        }
+        c.close()
+        return out
+    }
+
+    @Synchronized
+    fun updateStatus(ids: List<String>, status: String) {
+        if (ids.isEmpty()) return
+        val db = writableDatabase
+        for (id in ids) {
+            db.execSQL(
+                "UPDATE messages SET status=? WHERE id=? AND (status='' OR status='sent' OR (status='delivered' AND ?='read'))",
+                arrayOf(status, id, status)
+            )
+        }
     }
 
     @Synchronized

@@ -6,6 +6,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -43,17 +44,50 @@ class MessageAdapter : RecyclerView.Adapter<MessageAdapter.VH>() {
         )
 
         holder.time.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(m.ts))
-        holder.tick.visibility = if (m.fromMe) View.VISIBLE else View.GONE
+        if (m.fromMe) {
+            holder.tick.visibility = View.VISIBLE
+            val ctx = holder.itemView.context
+            when (m.status) {
+                "read" -> {
+                    holder.tick.setImageResource(R.drawable.ic_done_all)
+                    holder.tick.setColorFilter(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.tick)
+                    )
+                }
+                "delivered" -> {
+                    holder.tick.setImageResource(R.drawable.ic_done_all)
+                    holder.tick.setColorFilter(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.muted)
+                    )
+                }
+                else -> {
+                    holder.tick.setImageResource(R.drawable.ic_check)
+                    holder.tick.setColorFilter(
+                        androidx.core.content.ContextCompat.getColor(ctx, R.color.muted)
+                    )
+                }
+            }
+        } else {
+            holder.tick.visibility = View.GONE
+        }
 
         val media = File(m.mediaPath)
         val hasImage = (m.kind == "image" || m.kind == "sticker") &&
             m.mediaPath.isNotEmpty() && media.exists()
         if (hasImage) {
-            holder.image.visibility = View.VISIBLE
+            holder.imageBox.visibility = View.VISIBLE
             val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
             holder.image.setImageBitmap(BitmapFactory.decodeFile(m.mediaPath, opts))
+            holder.imageTime.text = holder.time.text
+            holder.image.setOnClickListener {
+                val ctx = it.context
+                ctx.startActivity(
+                    android.content.Intent(ctx, ImageViewerActivity::class.java)
+                        .putExtra("path", m.mediaPath)
+                )
+            }
         } else {
-            holder.image.visibility = View.GONE
+            holder.imageBox.visibility = View.GONE
             holder.image.setImageDrawable(null)
         }
 
@@ -110,7 +144,9 @@ class MessageAdapter : RecyclerView.Adapter<MessageAdapter.VH>() {
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val bubble: LinearLayout = v.findViewById(R.id.bubble)
+        val imageBox: FrameLayout = v.findViewById(R.id.msg_image_box)
         val image: ImageView = v.findViewById(R.id.msg_image)
+        val imageTime: TextView = v.findViewById(R.id.msg_image_time)
         val voiceRow: LinearLayout = v.findViewById(R.id.msg_voice_row)
         val voiceTime: TextView = v.findViewById(R.id.msg_voice_time)
         val text: TextView = v.findViewById(R.id.msg_text)

@@ -134,6 +134,72 @@ object Wa {
         }
     }
 
+    fun contacts(onDone: (List<Pair<String, String>>) -> Unit) {
+        io.execute {
+            val raw = Bridge.call("Contacts", "contacts") as? String ?: "[]"
+            val out = ArrayList<Pair<String, String>>()
+            try {
+                val arr = org.json.JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val jid = o.optString("jid")
+                    val name = o.optString("name")
+                    if (jid.isNotEmpty()) out.add(Pair(jid, name.ifEmpty { jid.substringBefore("@") }))
+                }
+            } catch (t: Throwable) {
+                // keep what we have
+            }
+            main.post { onDone(out) }
+        }
+    }
+
+    fun contactName(jid: String, onDone: (String) -> Unit) {
+        io.execute {
+            val method = if (jid.endsWith("@g.us")) {
+                Bridge.names("GroupName", "groupName")
+            } else {
+                Bridge.names("ContactName", "contactName")
+            }
+            val res = Bridge.call(method, jid) as? String ?: ""
+            main.post { onDone(res) }
+        }
+    }
+
+    fun subscribePresence(jid: String) {
+        io.execute { Bridge.call(Bridge.names("SubscribePresence", "subscribePresence"), jid) }
+    }
+
+    fun profilePic(jid: String, onDone: (String) -> Unit) {
+        io.execute {
+            val res = Bridge.call(Bridge.names("ProfilePic", "profilePic"), jid) as? String ?: ""
+            main.post { onDone(res) }
+        }
+    }
+
+    fun userInfo(jid: String, onDone: (JSONObject?) -> Unit) {
+        io.execute {
+            val raw = Bridge.call(Bridge.names("UserInfo", "userInfo"), jid) as? String ?: ""
+            val obj = try {
+                if (raw.startsWith("{")) JSONObject(raw) else null
+            } catch (t: Throwable) {
+                null
+            }
+            main.post { onDone(obj) }
+        }
+    }
+
+    fun selfInfo(onDone: (JSONObject?) -> Unit) {
+        io.execute {
+            val raw = Bridge.call("SelfInfo", "selfInfo") as? String ?: ""
+            val obj = try {
+                if (raw.startsWith("{")) JSONObject(raw) else null
+            } catch (t: Throwable) {
+                null
+            }
+            main.post { onDone(obj) }
+        }
+    }
+
     fun markRead(chat: String, id: String) {
         io.execute { Bridge.call(Bridge.names("MarkRead", "markRead"), chat, id) }
     }
@@ -153,7 +219,7 @@ object Wa {
 
     private fun storeOutgoing(chat: String, id: String, kind: String, text: String, media: String) {
         val now = System.currentTimeMillis()
-        db?.insertMessage(MsgRow(id, chat, "", true, now, kind, text, media))
+        db?.insertMessage(MsgRow(id, chat, "", true, now, kind, text, media, "sent"))
         db?.touchChat(chat, null, now, previewFor(kind, text), 0)
         val ev = JSONObject()
         ev.put("type", "message")
@@ -212,6 +278,19 @@ object Wa {
                 ev.optInt("unread")
             )
             "message" -> storeIncoming(ev, ctx)
+            "receipt" -> {
+                val ids = ArrayList<String>()
+                val arr = ev.optJSONArray("ids")
+                if (arr != null) {
+                    for (i in 0 until arr.length()) ids.add(arr.optString(i))
+                }
+                val status = when (ev.optString("receipt")) {
+                    "read", "played" -> "read"
+                    "delivered" -> "delivered"
+                    else -> ""
+                }
+                if (status.isNotEmpty()) db?.updateStatus(ids, status)
+            }
         }
         dispatch(ev)
     }
@@ -227,7 +306,7 @@ object Wa {
         val id = ev.optString("id")
         val sender = ev.optString("sender")
         if (id.isEmpty()) return
-        db?.insertMessage(MsgRow(id, chat, sender, fromMe, ts, kind, text, media))
+        db?.insertMessage(MsgRow(id, chat, sender, fromMe, ts, kind, text, media, if (fromMe) "sent" else "read"))
         val name = if (ev.optBoolean("group")) "" else ev.optString("push_name")
         val preview = previewFor(kind, text)
         db?.touchChat(chat, name, ts, preview, if (fromMe) 0 else 1)
