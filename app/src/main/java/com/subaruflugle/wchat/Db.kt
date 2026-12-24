@@ -1,0 +1,144 @@
+package com.subaruflugle.wchat
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+data class ChatRow(
+    val jid: String,
+    val name: String,
+    val lastTs: Long,
+    val lastText: String,
+    val unread: Int
+)
+
+data class MsgRow(
+    val id: String,
+    val chat: String,
+    val sender: String,
+    val fromMe: Boolean,
+    val ts: Long,
+    val kind: String,
+    val text: String,
+    val mediaPath: String
+)
+
+class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat.db", null, 1) {
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE chats(jid TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', " +
+                "last_ts INTEGER NOT NULL DEFAULT 0, last_text TEXT NOT NULL DEFAULT '', " +
+                "unread INTEGER NOT NULL DEFAULT 0)"
+        )
+        db.execSQL(
+            "CREATE TABLE messages(id TEXT PRIMARY KEY, chat TEXT NOT NULL, " +
+                "sender TEXT NOT NULL DEFAULT '', from_me INTEGER NOT NULL DEFAULT 0, " +
+                "ts INTEGER NOT NULL DEFAULT 0, kind TEXT NOT NULL DEFAULT 'text', " +
+                "text TEXT NOT NULL DEFAULT '', media_path TEXT NOT NULL DEFAULT '')"
+        )
+        db.execSQL("CREATE INDEX idx_msg_chat ON messages(chat, ts)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // First release: nothing to migrate yet.
+    }
+
+    @Synchronized
+    fun touchChat(jid: String, name: String?, ts: Long, lastText: String?, unreadInc: Int) {
+        if (jid.isEmpty()) return
+        val db = writableDatabase
+        val cv = ContentValues()
+        cv.put("jid", jid)
+        if (!name.isNullOrEmpty()) cv.put("name", name)
+        if (ts > 0) cv.put("last_ts", ts)
+        if (lastText != null) cv.put("last_text", lastText)
+        db.insertWithOnConflict("chats", null, cv, SQLiteDatabase.CONFLICT_IGNORE)
+        if (!name.isNullOrEmpty()) {
+            db.execSQL("UPDATE chats SET name=? WHERE jid=? AND name=''", arrayOf(name, jid))
+        }
+        if (ts > 0) {
+            db.execSQL("UPDATE chats SET last_ts=? WHERE jid=? AND last_ts<?", arrayOf(ts, jid, ts))
+            if (lastText != null) {
+                db.execSQL("UPDATE chats SET last_text=? WHERE jid=?", arrayOf(lastText, jid))
+            }
+        }
+        if (unreadInc > 0) {
+            db.execSQL("UPDATE chats SET unread=unread+? WHERE jid=?", arrayOf(unreadInc, jid))
+        }
+    }
+
+    @Synchronized
+    fun insertMessage(m: MsgRow) {
+        val cv = ContentValues()
+        cv.put("id", m.id)
+        cv.put("chat", m.chat)
+        cv.put("sender", m.sender)
+        cv.put("from_me", if (m.fromMe) 1 else 0)
+        cv.put("ts", m.ts)
+        cv.put("kind", m.kind)
+        cv.put("text", m.text)
+        cv.put("media_path", m.mediaPath)
+        writableDatabase.insertWithOnConflict("messages", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    @Synchronized
+    fun chats(): List<ChatRow> {
+        val out = ArrayList<ChatRow>()
+        val c = readableDatabase.rawQuery(
+            "SELECT jid, name, last_ts, last_text, unread FROM chats ORDER BY last_ts DESC",
+            null
+        )
+        while (c.moveToNext()) {
+            out.add(
+                ChatRow(
+                    jid = c.getString(0),
+                    name = c.getString(1),
+                    lastTs = c.getLong(2),
+                    lastText = c.getString(3),
+                    unread = c.getInt(4)
+                )
+            )
+        }
+        c.close()
+        return out
+    }
+
+    @Synchronized
+    fun messages(chat: String, limit: Int = 400): List<MsgRow> {
+        val out = ArrayList<MsgRow>()
+        val c = readableDatabase.rawQuery(
+            "SELECT id, chat, sender, from_me, ts, kind, text, media_path FROM messages " +
+                "WHERE chat=? ORDER BY ts ASC LIMIT ?",
+            arrayOf(chat, limit.toString())
+        )
+        while (c.moveToNext()) {
+            out.add(
+                MsgRow(
+                    id = c.getString(0),
+                    chat = c.getString(1),
+                    sender = c.getString(2),
+                    fromMe = c.getInt(3) == 1,
+                    ts = c.getLong(4),
+                    kind = c.getString(5),
+                    text = c.getString(6),
+                    mediaPath = c.getString(7)
+                )
+            )
+        }
+        c.close()
+        return out
+    }
+
+    @Synchronized
+    fun clearUnread(chat: String) {
+        writableDatabase.execSQL("UPDATE chats SET unread=0 WHERE jid=?", arrayOf(chat))
+    }
+
+    @Synchronized
+    fun reset() {
+        writableDatabase.execSQL("DELETE FROM messages")
+        writableDatabase.execSQL("DELETE FROM chats")
+    }
+}

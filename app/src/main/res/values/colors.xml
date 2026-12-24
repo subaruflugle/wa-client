@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0B0B0D</color>
+    <color name="surface">#151518</color>
+    <color name="surface2">#1D1D22</color>
+    <color name="accent">#FF1E42</color>
+    <color name="accent_dim">#7A0F20</color>
+    <color name="text">#F3F3F6</color>
+    <color name="muted">#8C8C96</color>
+    <color name="bubble_in">#1E1E24</color>
+    <color name="bubble_out">#3A0E18</color>
+    <color name="divider">#26262C</color>
+    <color name="icon_bg">#FFFFFF</color>
+</resources>

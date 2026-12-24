@@ -1,0 +1,2 @@
+-keep class com.subaruflugle.wchat.wa.** { *; }
+-keep class go.** { *; }

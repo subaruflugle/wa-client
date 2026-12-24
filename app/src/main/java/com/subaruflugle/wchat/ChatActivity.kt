@@ -1,0 +1,197 @@
+package com.subaruflugle.wchat
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.widget.EditText
+import android.widget.ImageButton
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import org.json.JSONObject
+import java.io.File
+
+class ChatActivity : AppCompatActivity(), Wa.Listener {
+
+    private lateinit var jid: String
+    private lateinit var adapter: MessageAdapter
+    private lateinit var list: RecyclerView
+    private lateinit var input: EditText
+    private lateinit var voiceBtn: ImageButton
+
+    private var recorder: VoiceRec? = null
+    private var recording = false
+    private var lastMarked = ""
+
+    private val pickImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) sendPickedImage(uri)
+    }
+
+    private val micPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                toggleRecording()
+            } else {
+                toast(getString(R.string.perm_mic))
+            }
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_chat)
+
+        jid = intent.getStringExtra("jid") ?: ""
+        val title = intent.getStringExtra("name") ?: jid.substringBefore("@")
+        if (jid.isEmpty()) {
+            finish()
+            return
+        }
+
+        findViewById<TextView>(R.id.chat_name).text = title
+        list = findViewById(R.id.msg_list)
+        input = findViewById(R.id.msg_input)
+        voiceBtn = findViewById(R.id.btn_voice)
+
+        adapter = MessageAdapter()
+        list.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
+        list.adapter = adapter
+
+        findViewById<View>(R.id.chat_back).setOnClickListener { finish() }
+        findViewById<View>(R.id.btn_send).setOnClickListener { sendText() }
+        findViewById<View>(R.id.btn_image).setOnClickListener { pickImage.launch("image/*") }
+        voiceBtn.setOnClickListener {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                toggleRecording()
+            } else {
+                micPermission.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+
+        Wa.ensure(this)
+        load()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Wa.openChat = jid
+        Wa.addListener(this)
+        load()
+        markLastRead()
+    }
+
+    override fun onPause() {
+        if (Wa.openChat == jid) Wa.openChat = ""
+        Wa.removeListener(this)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        recorder?.cancel()
+        super.onDestroy()
+    }
+
+    override fun onWaEvent(ev: JSONObject) {
+        if (ev.optString("chat") != jid) return
+        runOnUiThread {
+            load()
+            if (!ev.optBoolean("from_me")) markLastRead()
+        }
+    }
+
+    private fun load() {
+        val rows = Wa.db?.messages(jid) ?: emptyList()
+        adapter.submit(rows)
+        if (rows.isNotEmpty()) list.scrollToPosition(rows.size - 1)
+    }
+
+    private fun markLastRead() {
+        val rows = Wa.db?.messages(jid) ?: return
+        for (i in rows.indices.reversed()) {
+            val m = rows[i]
+            if (!m.fromMe && m.id != lastMarked) {
+                lastMarked = m.id
+                Wa.markRead(jid, m.id)
+                Wa.db?.clearUnread(jid)
+                return
+            }
+        }
+    }
+
+    private fun sendText() {
+        val text = input.text.toString().trim()
+        if (text.isEmpty()) return
+        input.setText("")
+        Wa.sendText(jid, text) { res ->
+            if (res.startsWith("err:")) toast(getString(R.string.err_generic) + ": " + res)
+        }
+    }
+
+    private fun sendPickedImage(uri: Uri) {
+        Thread {
+            val file = copyToCache(uri)
+            runOnUiThread {
+                if (file == null) {
+                    toast(getString(R.string.err_generic))
+                } else {
+                    Wa.sendImage(jid, file.absolutePath, "") { res ->
+                        if (res.startsWith("err:")) toast(getString(R.string.err_generic) + ": " + res)
+                    }
+                }
+            }
+        }.start()
+    }
+
+    private fun copyToCache(uri: Uri): File? {
+        return try {
+            val mime = contentResolver.getType(uri) ?: "image/jpeg"
+            val ext = if (mime.contains("png")) ".png" else ".jpg"
+            val f = File(cacheDir, "img_" + System.currentTimeMillis() + ext)
+            contentResolver.openInputStream(uri)?.use { inputStream ->
+                f.outputStream().use { out -> inputStream.copyTo(out) }
+            }
+            f
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    private fun toggleRecording() {
+        if (!recording) {
+            val r = VoiceRec(this)
+            if (r.start()) {
+                recorder = r
+                recording = true
+                voiceBtn.setColorFilter(Color.parseColor("#FF1E42"))
+                toast(getString(R.string.chat_recording))
+            } else {
+                toast(getString(R.string.err_generic))
+            }
+        } else {
+            recording = false
+            voiceBtn.clearColorFilter()
+            val result = recorder?.stop()
+            recorder = null
+            if (result != null) {
+                val file = result.first
+                val seconds = result.second
+                val ptt = result.third
+                Wa.sendAudio(jid, file.absolutePath, ptt, seconds) { res ->
+                    if (res.startsWith("err:")) toast(getString(R.string.err_generic) + ": " + res)
+                }
+            }
+        }
+    }
+
+    private fun toast(text: String) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+    }
+}

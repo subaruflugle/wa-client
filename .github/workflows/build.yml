@@ -1,0 +1,118 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  bridge:
+    name: Go bridge for android/arm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install NDK
+        run: sdkmanager "ndk;27.0.12077973"
+
+      - name: Build wabridge.aar
+        run: |
+          set -o pipefail
+          (
+            set -e
+            export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973"
+            go install golang.org/x/mobile/cmd/gomobile@latest
+            export PATH="$PATH:$(go env GOPATH)/bin"
+            cd wabridge
+            go get go.mau.fi/whatsmeow@latest
+            go get github.com/mattn/go-sqlite3@latest
+            go mod tidy
+            gomobile init
+            gomobile bind -target=android/arm -androidapi 24 -ldflags="-s -w" \
+              -javapkg com.subaruflugle.wchat.wa -o ../app/libs/wabridge.aar .
+            ls -la ../app/libs/wabridge.aar
+          ) 2>&1 | tee /tmp/bridge.log
+
+      - name: Upload AAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: wabridge-aar
+          path: app/libs/wabridge.aar
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "The android/arm bridge build failed. Tail of the log:"
+            echo '```'
+            tail -n 120 /tmp/bridge.log 2>/dev/null || echo "no log"
+            echo '```'
+          } > /tmp/issue.md
+          gh issue create --title "bridge build failed (run ${{ github.run_id }})" --body-file /tmp/issue.md || true
+
+  apk:
+    name: APK armeabi-v7a
+    needs: bridge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wabridge-aar
+          path: app/libs
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Assemble
+        run: |
+          set -o pipefail
+          ( WCHAT_VERSION_CODE=${{ github.run_number }} gradle :app:assembleRelease --no-daemon ) 2>&1 | tee /tmp/apk.log
+
+      - name: Publish release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          NAME="WeChat-$VERSION-armeabi-v7a.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$NAME"
+          sha256sum "$NAME" > "$NAME.sha256"
+          ls -la "$NAME"
+          TAG="v$VERSION.${{ github.run_number }}"
+          gh release create "$TAG" --title "We Chat $VERSION" \
+            --notes "Unofficial WhatsApp client built on whatsmeow. Runs entirely on the phone, no server. armeabi-v7a only." \
+            "$NAME" "$NAME.sha256" || gh release upload "$TAG" "$NAME" "$NAME.sha256" --clobber
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "The armeabi-v7a APK build failed. Tail of the log:"
+            echo '```'
+            tail -n 160 /tmp/apk.log 2>/dev/null || echo "no log"
+            echo '```'
+          } > /tmp/issue.md
+          gh issue create --title "apk build failed (run ${{ github.run_id }})" --body-file /tmp/issue.md || true

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">We Chat</string>
+    <string name="tab_chats">المحادثات</string>
+    <string name="tab_status">الحالة</string>
+    <string name="tab_settings">الإعدادات</string>
+    <string name="empty_chats">مفيش محادثات لسه</string>
+    <string name="empty_chats_hint">أول ما حد يبعتلك رسالة هتلاقيها هنا</string>
+    <string name="status_title">الحالة</string>
+    <string name="status_soon">قريب</string>
+    <string name="status_body">الحالة هتتضاف بعد ما المحادثات والصور والصوت يشتغلوا تمام.</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_account">الحساب</string>
+    <string name="settings_number">الرقم</string>
+    <string name="settings_state">الاتصال</string>
+    <string name="settings_battery">إعدادات البطارية</string>
+    <string name="settings_battery_desc">خلي التطبيق شغال في الخلفية من غير ما النظام يقفله</string>
+    <string name="settings_logout">تسجيل الخروج</string>
+    <string name="settings_about">حول</string>
+    <string name="settings_about_body">WChat عميل غير رسمي لواتساب، بيشتغل على التليفون نفسه من غير سيرفر. استخدامه ممكن يعرّض الرقم للحظر.</string>
+    <string name="pair_title">اربط واتساب</string>
+    <string name="pair_sub">امسح الكود بكاميرا واتساب، أو اربط برقمك</string>
+    <string name="pair_qr">امسح الكود</string>
+    <string name="pair_phone">الربط بالرقم</string>
+    <string name="pair_phone_hint">رقمك بالكود الدولي</string>
+    <string name="pair_get_code">هات الكود</string>
+    <string name="pair_code_title">اكتب الكود ده في واتساب</string>
+    <string name="pair_code_hint">واتساب ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف</string>
+    <string name="pair_waiting">مستني التأكيد…</string>
+    <string name="chat_hint">اكتب رسالة</string>
+    <string name="chat_send">إرسال</string>
+    <string name="chat_attach">صورة</string>
+    <string name="chat_record">تسجيل</string>
+    <string name="chat_recording">جاري التسجيل… دوس تاني للإرسال</string>
+    <string name="chat_photo">📷 صورة</string>
+    <string name="chat_voice">🎤 رسالة صوتية</string>
+    <string name="notif_channel">الرسائل</string>
+    <string name="notif_channel_desc">رسائل واتساب الجديدة</string>
+    <string name="notif_service">متصل بواتساب</string>
+    <string name="notif_service_desc">التطبيق شغال في الخلفية عشان الرسائل توصل</string>
+    <string name="perm_mic">محتاج إذن المايك عشان تسجل رسالة صوتية</string>
+    <string name="err_generic">حصلت مشكلة</string>
+    <string name="logout_confirm">هيتشال الربط من التطبيق، وتقدر تربط تاني في أي وقت.</string>
+    <string name="cancel">إلغاء</string>
+    <string name="ok">تمام</string>
+</resources>
