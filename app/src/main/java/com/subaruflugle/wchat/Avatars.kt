@@ -17,6 +17,7 @@ object Avatars {
     private val pending = HashSet<String>()
 
     fun load(jid: String, name: String, image: ImageView, initial: TextView) {
+        image.tag = jid
         val letter = name.trim().take(1).uppercase(Locale.getDefault())
         initial.text = if (letter.isEmpty()) "?" else letter
         val cached = cache[jid]
@@ -41,7 +42,12 @@ object Avatars {
             val bmp = if (path.isNotEmpty() && !path.startsWith("err:")) decode(path) else null
             pending.remove(jid)
             cache[jid] = bmp
-            show(image, initial, bmp)
+            if (image.tag == jid) {
+                try {
+                    show(image, initial, bmp)
+                } catch (t: Throwable) {
+                }
+            }
         }
     }
 

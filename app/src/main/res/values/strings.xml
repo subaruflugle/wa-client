@@ -25,6 +25,9 @@
     <string name="settings_state">الاتصال</string>
     <string name="settings_battery">الدردشات</string>
     <string name="settings_battery_desc">خلي التطبيق شغال في الخلفية عشان الرسائل توصل</string>
+    <string name="settings_open_wa">افتح واتساب الرسمي</string>
+    <string name="settings_open_wa_desc">سيب حسابك الأساسي شغال على واتساب الرسمي، ده اللي بيخلي الجهاز المرتبط ده فاضل متصل</string>
+    <string name="settings_open_wa_missing">واتساب الرسمي مش متسطب على الجهاز</string>
     <string name="settings_logout">تسجيل الخروج</string>
     <string name="settings_about">حول</string>
     <string name="settings_about_body">We Chat عميل غير رسمي لواتساب، بيشتغل على التليفون نفسه من غير سيرفر. استخدامه ممكن يعرّض الرقم للحظر.</string>
@@ -75,6 +78,8 @@
     <string name="new_chat_title">جهة اتصال جديدة</string>
     <string name="new_chat_number">جهة اتصال جديدة برقم</string>
     <string name="new_chat_contacts">جهات الاتصال في واتساب</string>
-    <string name="new_chat_empty">مفيش جهات اتصال متزامنة لسه. جرّب رقم.</string>
+    <string name="new_chat_empty">مفيش حد هنا لسه. جرّب رقم من فوق، أو استنى واتساب يبعت جهات الاتصال.</string>
+    <string name="new_chat_empty_wait">بنجيب جهات الاتصال من واتساب…</string>
+    <string name="new_chat_note">واتساب لسه ما نزّلش دفتر الأرقام على الجهاز ده. اللي تحت هو الأرقام اللي التطبيق شافها من محادثاتك.</string>
     <string name="media_title">وسائط وروابط</string>
 </resources>

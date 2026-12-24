@@ -32,6 +32,7 @@ class ChatListAdapter(private val onClick: (ChatRow) -> Unit) :
     override fun onBindViewHolder(holder: VH, position: Int) {
         val c = items[position]
         val title = if (c.name.isNotEmpty()) c.name else "+" + c.jid.substringBefore("@").substringBefore(":")
+        holder.itemView.tag = c.jid
         holder.name.text = title
         holder.last.text = c.lastText
         holder.time.text = label(c.lastTs)

@@ -97,6 +97,7 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
         findViewById<View>(R.id.row_profile).setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java).putExtra("self", true))
         }
+        findViewById<View>(R.id.row_open_wa).setOnClickListener { openOfficialWhatsApp() }
         findViewById<View>(R.id.row_logout).setOnClickListener { confirmLogout() }
 
         Wa.ensure(this)
@@ -223,6 +224,32 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
         }
+    }
+
+    private fun openOfficialWhatsApp() {
+        val pkg = "com.whatsapp"
+        val launch = packageManager.getLaunchIntentForPackage(pkg)
+        if (launch != null) {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                startActivity(launch)
+                return
+            } catch (t: Throwable) {
+            }
+        }
+        val targets = listOf(
+            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")),
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg"))
+        )
+        for (i in targets) {
+            try {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(i)
+                return
+            } catch (t: Throwable) {
+            }
+        }
+        Toast.makeText(this, R.string.settings_open_wa_missing, Toast.LENGTH_LONG).show()
     }
 
     private fun openBattery() {
