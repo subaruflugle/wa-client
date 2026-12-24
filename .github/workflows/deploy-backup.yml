@@ -1,0 +1,65 @@
+name: deploy backup worker
+
+# Deploys the small backup endpoint to Cloudflare Workers.
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN (Workers Scripts:Edit,
+# Workers KV Storage:Edit) and CLOUDFLARE_ACCOUNT_ID.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/deploy-backup.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TOKEN:-}" ]; then
+            echo "CLOUDFLARE_API_TOKEN is not set; skipping the backup deploy."
+            exit 0
+          fi
+          API="https://api.cloudflare.com/client/v4"
+          H="Authorization: Bearer $TOKEN"
+
+          if [ -z "${ACCOUNT:-}" ]; then
+            ACCOUNT=$(curl -sS -H "$H" "$API/accounts" | jq -r '.result[0].id')
+          fi
+          echo "account: $ACCOUNT"
+
+          # KV namespace, reused if it already exists
+          NS=$(curl -sS -H "$H" "$API/accounts/$ACCOUNT/storage/kv/namespaces?per_page=100" \
+               | jq -r '.result[] | select(.title=="wchat-backup") | .id' | head -n1)
+          if [ -z "$NS" ]; then
+            NS=$(curl -sS -X POST -H "$H" -H "content-type: application/json" \
+                 --data '{"title":"wchat-backup"}' \
+                 "$API/accounts/$ACCOUNT/storage/kv/namespaces" | jq -r '.result.id')
+          fi
+          echo "kv namespace: $NS"
+
+          # the worker itself
+          META=$(jq -nc --arg ns "$NS" \
+            '{main_module:"worker.js",compatibility_date:"2026-12-01",
+              bindings:[{type:"kv_namespace",name:"BACKUP",namespace_id:$ns}]}')
+          curl -sS -X PUT -H "$H" \
+            -F "metadata=$META;type=application/json" \
+            -F "worker.js=@server/worker.js;type=application/javascript+module" \
+            "$API/accounts/$ACCOUNT/workers/scripts/wchat-backup" \
+            | jq -e '.success' >/dev/null
+
+          curl -sS -X PUT -H "$H" -H "content-type: application/json" \
+            --data '{"enabled":true}' \
+            "$API/accounts/$ACCOUNT/workers/scripts/wchat-backup/subdomain" >/dev/null
+
+          SUB=$(curl -sS -H "$H" "$API/accounts/$ACCOUNT/workers/subdomain" | jq -r '.result.subdomain')
+          echo "BACKUP_URL=https://wchat-backup.$SUB.workers.dev"
+          echo "### backup endpoint: https://wchat-backup.$SUB.workers.dev" >> "$GITHUB_STEP_SUMMARY"
