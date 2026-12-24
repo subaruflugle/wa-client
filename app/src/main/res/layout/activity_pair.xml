@@ -130,7 +130,7 @@
             android:textColorHint="@color/muted"
             android:textDirection="ltr" />
 
-        <Button
+        <TextView
             android:id="@+id/pair_get_code"
             android:layout_width="match_parent"
             android:layout_height="48dp"
@@ -138,8 +138,10 @@
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
             android:background="@drawable/bg_send_circle"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
             android:text="@string/pair_get_code"
-            android:textAllCaps="false"
             android:textColor="#0B141A"
             android:textSize="16sp"
             android:textStyle="bold" />

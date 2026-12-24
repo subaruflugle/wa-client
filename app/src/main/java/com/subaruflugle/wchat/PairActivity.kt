@@ -3,7 +3,6 @@ package com.subaruflugle.wchat
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
@@ -28,7 +27,7 @@ class PairActivity : AppCompatActivity(), Wa.Listener {
         codeHint = findViewById(R.id.pair_code_hint)
         number = findViewById(R.id.pair_number)
 
-        findViewById<Button>(R.id.pair_get_code).setOnClickListener {
+        findViewById<View>(R.id.pair_get_code).setOnClickListener {
             val phone = number.text.toString().trim()
             if (phone.length < 7) {
                 Toast.makeText(this, R.string.pair_phone_hint, Toast.LENGTH_SHORT).show()
