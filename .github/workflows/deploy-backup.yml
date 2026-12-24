@@ -56,9 +56,19 @@ jobs:
             "$API/accounts/$ACCOUNT/workers/scripts/wchat-backup" \
             | jq -e '.success' >/dev/null
 
-          curl -sS -X PUT -H "$H" -H "content-type: application/json" \
-            --data '{"enabled":true}' \
-            "$API/accounts/$ACCOUNT/workers/scripts/wchat-backup/subdomain" >/dev/null
+          # The workers.dev hostname is enabled with POST; a PUT answers 405 and is ignored.
+          curl -sS -X POST -H "$H" -H "content-type: application/json" \
+            --data '{"enabled":true,"previews_enabled":false}' \
+            "$API/accounts/$ACCOUNT/workers/scripts/wchat-backup/subdomain" \
+            | tee /tmp/subdomain.json
+          jq -e '.success' /tmp/subdomain.json >/dev/null
+
+          # What the account and the script actually report, so a silent 404 is visible here.
+          echo "account workers.dev subdomain:"
+          curl -sS -H "$H" "$API/accounts/$ACCOUNT/workers/subdomain" | tee /tmp/account-subdomain.json
+          jq -e '.success' /tmp/account-subdomain.json >/dev/null
+          echo "script subdomain state:"
+          curl -sS -H "$H" "$API/accounts/$ACCOUNT/workers/scripts/wchat-backup/subdomain"
 
           SUB=$(curl -sS -H "$H" "$API/accounts/$ACCOUNT/workers/subdomain" | jq -r '.result.subdomain')
           echo "BACKUP_URL=https://wchat-backup.$SUB.workers.dev"
