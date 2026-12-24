@@ -19,7 +19,7 @@ class VoiceRec(private val ctx: Context) {
     fun start(): Boolean {
         opus = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         val ext = if (opus) "ogg" else "m4a"
-        val f = File(ctx.cacheDir, "voice_" + System.currentTimeMillis() + "." + ext)
+        val f = File(Media.dir(ctx), "voice_" + System.currentTimeMillis() + "." + ext)
         val r = MediaRecorder()
         return try {
             r.setAudioSource(MediaRecorder.AudioSource.MIC)

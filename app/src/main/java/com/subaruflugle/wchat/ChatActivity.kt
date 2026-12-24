@@ -220,7 +220,7 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
 
     private fun sendPickedImage(uri: Uri) {
         Thread {
-            val file = copyToCache(uri)
+            val file = copyToMedia(uri)
             runOnUiThread {
                 if (file == null) {
                     toast(getString(R.string.err_generic))
@@ -235,11 +235,11 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
         }.start()
     }
 
-    private fun copyToCache(uri: Uri): File? {
+    private fun copyToMedia(uri: Uri): File? {
         return try {
             val mime = contentResolver.getType(uri) ?: "image/jpeg"
             val ext = if (mime.contains("png")) ".png" else ".jpg"
-            val f = File(cacheDir, "img_" + System.currentTimeMillis() + ext)
+            val f = File(Media.dir(this), "img_" + System.currentTimeMillis() + ext)
             contentResolver.openInputStream(uri)?.use { inputStream ->
                 f.outputStream().use { out -> inputStream.copyTo(out) }
             }

@@ -77,7 +77,16 @@ object Wa {
             return null
         }
         client = created
-        if (db == null) db = Db(ctx)
+        if (db == null) {
+            db = Db(ctx)
+            val store = db
+            io.execute {
+                try {
+                    Media.migrate(ctx, store)
+                } catch (t: Throwable) {
+                }
+            }
+        }
         selfJid = Bridge.call("SelfJID", "selfJID", "selfJid") as? String ?: ""
         paired = selfJid.isNotEmpty()
         return created
@@ -211,7 +220,8 @@ object Wa {
                 paired = false
                 connected = false
                 selfJid = ""
-                db?.reset()
+                // The link goes, the history stays: the confirm text only
+                // promises to remove the link.
             }
             main.post { onDone(res) }
         }
@@ -269,10 +279,11 @@ object Wa {
                 if (selfJid.isEmpty()) selfJid = Bridge.call("SelfJID", "selfJID", "selfJid") as? String ?: ""
             }
             "logged_out" -> {
+                // Keep what is already stored: being logged out of the device
+                // is not a reason to throw his chats away.
                 paired = false
                 connected = false
                 selfJid = ""
-                db?.reset()
             }
             "chat" -> db?.touchChat(
                 ev.optString("jid"),

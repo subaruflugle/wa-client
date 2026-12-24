@@ -243,6 +243,36 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat
     }
 
     @Synchronized
+    fun mediaPaths(): List<Pair<String, String>> {
+        val out = ArrayList<Pair<String, String>>()
+        try {
+            val c = readableDatabase.rawQuery(
+                "SELECT id, media_path FROM messages WHERE media_path!=''",
+                null
+            )
+            while (c.moveToNext()) {
+                out.add(Pair(c.getString(0), c.getString(1)))
+            }
+            c.close()
+        } catch (t: Throwable) {
+            lastError = t.message ?: "media paths"
+        }
+        return out
+    }
+
+    @Synchronized
+    fun repointMedia(id: String, path: String) {
+        try {
+            writableDatabase.execSQL(
+                "UPDATE messages SET media_path=? WHERE id=?",
+                arrayOf(path, id)
+            )
+        } catch (t: Throwable) {
+            lastError = t.message ?: "repoint"
+        }
+    }
+
+    @Synchronized
     fun updateStatus(ids: List<String>, status: String) {
         if (ids.isEmpty()) return
         val db = writableDatabase

@@ -12,7 +12,7 @@ android {
         minSdk = 24
         targetSdk = 34
         versionCode = (System.getenv("WCHAT_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.4.3"
+        versionName = "1.4.4"
         ndk {
             abiFilters += "armeabi-v7a"
         }
