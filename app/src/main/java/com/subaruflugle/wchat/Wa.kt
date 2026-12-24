@@ -219,8 +219,12 @@ object Wa {
 
     private fun storeOutgoing(chat: String, id: String, kind: String, text: String, media: String) {
         val now = System.currentTimeMillis()
-        db?.insertMessage(MsgRow(id, chat, "", true, now, kind, text, media, "sent"))
-        db?.touchChat(chat, null, now, previewFor(kind, text), 0)
+        try {
+            db?.insertMessage(MsgRow(id, chat, "", true, now, kind, text, media, "sent"))
+            db?.touchChat(chat, null, now, previewFor(kind, text), 0)
+        } catch (t: Throwable) {
+            lastError = "err: store: " + (t.message ?: "unknown")
+        }
         val ev = JSONObject()
         ev.put("type", "message")
         ev.put("chat", chat)
@@ -306,10 +310,14 @@ object Wa {
         val id = ev.optString("id")
         val sender = ev.optString("sender")
         if (id.isEmpty()) return
-        db?.insertMessage(MsgRow(id, chat, sender, fromMe, ts, kind, text, media, if (fromMe) "sent" else "read"))
-        val name = if (ev.optBoolean("group")) "" else ev.optString("push_name")
         val preview = previewFor(kind, text)
-        db?.touchChat(chat, name, ts, preview, if (fromMe) 0 else 1)
+        val name = if (ev.optBoolean("group")) "" else ev.optString("push_name")
+        try {
+            db?.insertMessage(MsgRow(id, chat, sender, fromMe, ts, kind, text, media, if (fromMe) "sent" else "read"))
+            db?.touchChat(chat, name, ts, preview, if (fromMe) 0 else 1)
+        } catch (t: Throwable) {
+            lastError = "err: store: " + (t.message ?: "unknown")
+        }
         if (!fromMe && chat != openChat) {
             notifyMessage(ctx, chat, name, preview)
         }

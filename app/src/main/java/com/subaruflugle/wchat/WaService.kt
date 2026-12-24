@@ -18,6 +18,7 @@ class WaService : Service() {
     @Volatile
     private var running = false
     private var worker: Thread? = null
+    private var lastError: String = ""
 
     override fun onCreate() {
         super.onCreate()
@@ -41,7 +42,11 @@ class WaService : Service() {
                 ""
             }
             if (!raw.isNullOrEmpty()) {
-                Wa.handle(raw, this)
+                try {
+                    Wa.handle(raw, this)
+                } catch (t: Throwable) {
+                    lastError = t.message ?: "handle"
+                }
             }
         }
     }

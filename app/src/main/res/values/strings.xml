@@ -50,6 +50,7 @@
     <string name="chat_recording">جاري التسجيل… دوس تاني للإرسال</string>
     <string name="chat_photo">📷 صورة</string>
     <string name="chat_voice">🎤 رسالة صوتية</string>
+    <string name="chat_send_failed">الرسالة ما اتبعتتش</string>
     <string name="chat_new">محادثة جديدة</string>
     <string name="chat_new_hint">رقم بالكود الدولي</string>
     <string name="chat_new_go">ابدأ</string>

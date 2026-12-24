@@ -99,6 +99,18 @@
             android:src="@drawable/ic_more" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/chat_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:textColor="@color/danger"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/msg_list"
         android:layout_width="match_parent"

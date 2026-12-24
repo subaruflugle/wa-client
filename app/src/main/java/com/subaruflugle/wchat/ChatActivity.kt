@@ -32,6 +32,7 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
     private lateinit var sendBtn: ImageButton
     private lateinit var stateView: TextView
     private lateinit var nameView: TextView
+    private lateinit var errorView: TextView
 
     private var recorder: VoiceRec? = null
     private var recording = false
@@ -67,6 +68,7 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
         findViewById<TextView>(R.id.chat_avatar).text =
             title.take(1).uppercase(Locale.getDefault())
         stateView = findViewById(R.id.chat_state)
+        errorView = findViewById(R.id.chat_error)
 
         list = findViewById(R.id.msg_list)
         input = findViewById(R.id.msg_input)
@@ -134,6 +136,7 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
     }
 
     override fun onDestroy() {
+        errorView.removeCallbacks(hideError)
         recorder?.cancel()
         super.onDestroy()
     }
@@ -161,9 +164,31 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
     }
 
     private fun load() {
-        val rows = Wa.db?.messages(jid) ?: emptyList()
+        val rows = try {
+            Wa.db?.messages(jid) ?: emptyList()
+        } catch (t: Throwable) {
+            showError(t.message ?: getString(R.string.err_generic))
+            emptyList()
+        }
         adapter.submit(rows)
         if (rows.isNotEmpty()) list.scrollToPosition(rows.size - 1)
+        val storeError = Wa.db?.lastError ?: ""
+        if (rows.isEmpty() && storeError.isNotEmpty()) showError(storeError)
+    }
+
+    /** A failure shows up in the chat instead of taking the app down. */
+    private fun showError(text: String) {
+        errorView.text = text
+        errorView.visibility = View.VISIBLE
+        errorView.removeCallbacks(hideError)
+        errorView.postDelayed(hideError, 8000)
+    }
+
+    private val hideError = Runnable { errorView.visibility = View.GONE }
+
+    private fun clearError() {
+        errorView.removeCallbacks(hideError)
+        errorView.visibility = View.GONE
     }
 
     private fun markLastRead() {
@@ -183,8 +208,13 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
         val text = input.text.toString().trim()
         if (text.isEmpty()) return
         input.setText("")
+        clearError()
         Wa.sendText(jid, text) { res ->
-            if (res.startsWith("err:")) toast(getString(R.string.err_generic) + ": " + res)
+            if (res.startsWith("err:")) {
+                input.setText(text)
+                input.setSelection(text.length)
+                showError(getString(R.string.chat_send_failed) + ": " + res.removePrefix("err: "))
+            }
         }
     }
 
@@ -196,7 +226,9 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
                     toast(getString(R.string.err_generic))
                 } else {
                     Wa.sendImage(jid, file.absolutePath, "") { res ->
-                        if (res.startsWith("err:")) toast(getString(R.string.err_generic) + ": " + res)
+                        if (res.startsWith("err:")) {
+                            showError(getString(R.string.chat_send_failed) + ": " + res.removePrefix("err: "))
+                        }
                     }
                 }
             }
@@ -238,7 +270,9 @@ class ChatActivity : AppCompatActivity(), Wa.Listener {
                 val seconds = result.second
                 val ptt = result.third
                 Wa.sendAudio(jid, file.absolutePath, ptt, seconds) { res ->
-                    if (res.startsWith("err:")) toast(getString(R.string.err_generic) + ": " + res)
+                    if (res.startsWith("err:")) {
+                        showError(getString(R.string.chat_send_failed) + ": " + res.removePrefix("err: "))
+                    }
                 }
             }
         }

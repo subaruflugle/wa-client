@@ -25,7 +25,10 @@ data class MsgRow(
     val status: String = ""
 )
 
-class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat.db", null, 1) {
+class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat.db", null, 2) {
+
+    @Volatile
+    var lastError: String = ""
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -37,13 +40,38 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat
             "CREATE TABLE messages(id TEXT PRIMARY KEY, chat TEXT NOT NULL, " +
                 "sender TEXT NOT NULL DEFAULT '', from_me INTEGER NOT NULL DEFAULT 0, " +
                 "ts INTEGER NOT NULL DEFAULT 0, kind TEXT NOT NULL DEFAULT 'text', " +
-                "text TEXT NOT NULL DEFAULT '', media_path TEXT NOT NULL DEFAULT '')"
+                "text TEXT NOT NULL DEFAULT '', media_path TEXT NOT NULL DEFAULT '', " +
+                "status TEXT NOT NULL DEFAULT '')"
         )
         db.execSQL("CREATE INDEX idx_msg_chat ON messages(chat, ts)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // First release: nothing to migrate yet.
+        // Version 2 added the delivery status column. A database created before
+        // it has no such column, and every message read or write would throw.
+        if (oldVersion < 2 && !hasColumn(db, "messages", "status")) {
+            try {
+                db.execSQL("ALTER TABLE messages ADD COLUMN status TEXT NOT NULL DEFAULT ''")
+            } catch (t: Throwable) {
+                lastError = t.message ?: "migrate"
+            }
+        }
+    }
+
+    private fun hasColumn(db: SQLiteDatabase, table: String, column: String): Boolean {
+        var found = false
+        try {
+            val c = db.rawQuery("PRAGMA table_info($table)", null)
+            while (c.moveToNext()) {
+                if (c.getString(1) == column) {
+                    found = true
+                    break
+                }
+            }
+            c.close()
+        } catch (t: Throwable) {
+        }
+        return found
     }
 
     @Synchronized
@@ -71,7 +99,29 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat
     }
 
     @Synchronized
-    fun insertMessage(m: MsgRow) {
+    fun insertMessage(m: MsgRow): Boolean {
+        try {
+            writeMessage(m)
+            return true
+        } catch (t: Throwable) {
+            lastError = t.message ?: "insert"
+            if (hasColumn(readableDatabase, "messages", "status") == false) {
+                try {
+                    writableDatabase.execSQL(
+                        "ALTER TABLE messages ADD COLUMN status TEXT NOT NULL DEFAULT ''"
+                    )
+                    writeMessage(m)
+                    return true
+                } catch (t2: Throwable) {
+                    lastError = t2.message ?: "insert"
+                }
+            }
+            return false
+        }
+    }
+
+    @Synchronized
+    private fun writeMessage(m: MsgRow) {
         val cv = ContentValues()
         cv.put("id", m.id)
         cv.put("chat", m.chat)
@@ -87,6 +137,16 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat
 
     @Synchronized
     fun chats(): List<ChatRow> {
+        try {
+            return readChats()
+        } catch (t: Throwable) {
+            lastError = t.message ?: "chats"
+            return emptyList()
+        }
+    }
+
+    @Synchronized
+    private fun readChats(): List<ChatRow> {
         val out = ArrayList<ChatRow>()
         val c = readableDatabase.rawQuery(
             "SELECT jid, name, last_ts, last_text, unread FROM chats ORDER BY last_ts DESC",
@@ -109,6 +169,16 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat
 
     @Synchronized
     fun messages(chat: String, limit: Int = 400): List<MsgRow> {
+        try {
+            return readMessages(chat, limit)
+        } catch (t: Throwable) {
+            lastError = t.message ?: "messages"
+            return emptyList()
+        }
+    }
+
+    @Synchronized
+    private fun readMessages(chat: String, limit: Int = 400): List<MsgRow> {
         val out = ArrayList<MsgRow>()
         val c = readableDatabase.rawQuery(
             "SELECT id, chat, sender, from_me, ts, kind, text, media_path, status FROM messages " +
@@ -136,6 +206,16 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "wchat
 
     @Synchronized
     fun mediaFor(chat: String, limit: Int = 24): List<MsgRow> {
+        try {
+            return readMedia(chat, limit)
+        } catch (t: Throwable) {
+            lastError = t.message ?: "media"
+            return emptyList()
+        }
+    }
+
+    @Synchronized
+    private fun readMedia(chat: String, limit: Int = 24): List<MsgRow> {
         val out = ArrayList<MsgRow>()
         val c = readableDatabase.rawQuery(
             "SELECT id, chat, sender, from_me, ts, kind, text, media_path, status FROM messages " +
