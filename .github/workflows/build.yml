@@ -102,14 +102,24 @@ jobs:
           name: wabridge-aar
           path: app/libs
 
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WCHAT_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p keystore
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > keystore/wchat.jks
+          fi
+          ls -la keystore
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
       - name: Assemble
         env:
-          WCHAT_STORE_PASSWORD: ${{ secrets.WCHAT_STORE_PASSWORD || 'wchat-release' }}
-          WCHAT_KEY_PASSWORD: ${{ secrets.WCHAT_KEY_PASSWORD || 'wchat-release' }}
+          WCHAT_STORE_PASSWORD: ${{ secrets.WCHAT_STORE_PASSWORD }}
+          WCHAT_KEY_PASSWORD: ${{ secrets.WCHAT_KEY_PASSWORD }}
         run: |
           set -o pipefail
           ( WCHAT_VERSION_CODE=${{ github.run_number }} gradle :app:assembleRelease --no-daemon ) 2>&1 | tee /tmp/apk.log
@@ -121,13 +131,13 @@ jobs:
         run: |
           set -e
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-          NAME="WeChat-$VERSION-armeabi-v7a.apk"
+          NAME="We-Chat-$VERSION-armeabi-v7a.apk"
           cp app/build/outputs/apk/release/app-release.apk "$NAME"
           sha256sum "$NAME" > "$NAME.sha256"
           ls -la "$NAME"
           TAG="v$VERSION.${{ github.run_number }}"
           gh release create "$TAG" --title "We Chat $VERSION" \
-            --notes "Unofficial WhatsApp client built on whatsmeow. Runs entirely on the phone, no server. armeabi-v7a only." \
+            --notes "We Chat, an unofficial WhatsApp client built on whatsmeow. Runs entirely on the phone, no server. armeabi-v7a only." \
             "$NAME" "$NAME.sha256" || gh release upload "$TAG" "$NAME" "$NAME.sha256" --clobber
 
       - name: Report failure

@@ -113,6 +113,7 @@ class MainActivity : AppCompatActivity(), Wa.Listener {
         }
 
         state.text = when {
+            Wa.lastError.isNotEmpty() -> Wa.lastError
             Wa.connected -> "متصل"
             Wa.selfJid.isNotEmpty() -> "غير متصل"
             else -> "مش مربوط"

@@ -39,7 +39,11 @@ class PairActivity : AppCompatActivity(), Wa.Listener {
             }
         }
 
-        Wa.ensure(this)
+        if (Wa.ensure(this) == null) {
+            findViewById<TextView>(R.id.pair_waiting).text =
+                Wa.lastError.ifEmpty { getString(R.string.err_generic) }
+            return
+        }
         if (Wa.selfJid.isNotEmpty()) {
             goMain()
             return
