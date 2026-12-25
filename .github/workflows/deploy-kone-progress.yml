@@ -40,4 +40,4 @@ jobs:
           printf '%s' "$PROGRESS_KEY" | npx --yes wrangler@4 secret put PROGRESS_KEY
           # The earlier build read env.PURGE_KEY, so a second secret was set under that name. The code
           # now reads PROGRESS_KEY only; drop the leftover if it is still there.
-          npx --yes wrangler@4 secret delete PURGE_KEY --force || echo "PURGE_KEY was not present"
+          npx --yes wrangler@4 secret delete PURGE_KEY < /dev/null || echo "PURGE_KEY was not present"
