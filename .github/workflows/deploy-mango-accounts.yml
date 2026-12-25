@@ -1,0 +1,42 @@
+name: Deploy mango accounts server
+
+# Deploys the accounts Worker that lives in subaruflugle/mango-app (server/), using this
+# repository's CLOUDFLARE_API_TOKEN. The mango-app repository has no Cloudflare secret of its
+# own. ADMIN_PASSWORD is deliberately not touched here: it is already set on the Worker and
+# re-uploading it would need a value this repository does not hold.
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: a05ebe5811eaf55b865460ba85556c3b
+      PROGRESS_KEY: ${{ secrets.PROGRESS_KEY }}
+    steps:
+      - name: Check out mango-app
+        uses: actions/checkout@v4
+        with:
+          repository: subaruflugle/mango-app
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Deploy
+        working-directory: server
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "CLOUDFLARE_API_TOKEN is missing in this repository's secrets; nothing was deployed."
+            exit 1
+          fi
+          node --check src/index.js
+          npx --yes wrangler@4 deploy
+          if [ -z "${PROGRESS_KEY:-}" ]; then
+            echo "PROGRESS_KEY is missing; the delete hook would have no shared key."
+            exit 1
+          fi
+          printf '%s' "$PROGRESS_KEY" | npx --yes wrangler@4 secret put PROGRESS_KEY
