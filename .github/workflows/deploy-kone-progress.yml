@@ -38,7 +38,6 @@ jobs:
             exit 1
           fi
           printf '%s' "$PROGRESS_KEY" | npx --yes wrangler@4 secret put PROGRESS_KEY
-          # server/src/index.js reads env.PURGE_KEY for /internal/purge, while DEPLOY.md and the
-          # wrangler comment call the same secret PROGRESS_KEY. Set both names to the same value so
-          # the delete hook works whichever name the code reads.
-          printf '%s' "$PROGRESS_KEY" | npx --yes wrangler@4 secret put PURGE_KEY
+          # The earlier build read env.PURGE_KEY, so a second secret was set under that name. The code
+          # now reads PROGRESS_KEY only; drop the leftover if it is still there.
+          npx --yes wrangler@4 secret delete PURGE_KEY --force || echo "PURGE_KEY was not present"
